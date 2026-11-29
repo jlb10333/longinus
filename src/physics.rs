@@ -28,7 +28,7 @@ use crate::{
   enemy::{
     EnemyAranea, EnemyAraneaQueen, EnemyDefender, EnemyDefenderPrime, EnemyGoblin,
     EnemyGoblinState, EnemyImp, EnemyImpState, EnemyLaserGate, EnemySeeker, EnemySeekerGenerator,
-    EnemySniper, EnemySniperGenerator, EnemySystem, crawler::EnemyCrawler,
+    EnemySniper, EnemySniperGenerator, EnemySystem, dangler::EnemyDangler,
   },
   graphics::{VIRTUAL_SCREEN_HEIGHT, VIRTUAL_SCREEN_WIDTH},
   load_map::{
@@ -195,7 +195,7 @@ fn load_new_map(
           let egg_handle = collider_set.insert(aranea_egg);
           Enemy::AraneaQueen(EnemyAraneaQueen::new(egg_handle))
         }
-        EnemySpawnEnemy::Crawler(direction) => Enemy::Crawler(EnemyCrawler::new(direction.into())),
+        EnemySpawnEnemy::Dangler(direction) => Enemy::Dangler(EnemyDangler::new(direction.into())),
         EnemySpawnEnemy::Defender => Enemy::Defender(EnemyDefender::new()),
         EnemySpawnEnemy::DefenderPrime => Enemy::DefenderPrime(EnemyDefenderPrime::new()),
         EnemySpawnEnemy::Seeker => Enemy::Seeker(EnemySeeker),
@@ -1564,8 +1564,8 @@ impl System for PhysicsSystem {
                 EnemySpawnEnemy::AraneaQueen(_) => {
                   panic!("Cannot spawn aranea child")
                 }
-                EnemySpawnEnemy::Crawler(direction) => {
-                  Enemy::Crawler(EnemyCrawler::new(direction.into()))
+                EnemySpawnEnemy::Dangler(direction) => {
+                  Enemy::Dangler(EnemyDangler::new(direction.into()))
                 }
                 EnemySpawnEnemy::Defender => Enemy::Defender(EnemyDefender::new()),
                 EnemySpawnEnemy::DefenderPrime => Enemy::DefenderPrime(EnemyDefenderPrime::new()),

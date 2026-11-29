@@ -21,7 +21,7 @@ use crate::{
   enemy::{
     EnemyAranea, EnemyAraneaQueen, EnemyDefender, EnemyDefenderPrime, EnemyGoblin, EnemyImp,
     EnemyLaserGate, EnemySeeker, EnemySeekerGenerator, EnemySniper, EnemySniperGenerator,
-    crawler::EnemyCrawler,
+    dangler::EnemyDangler,
   },
   load_map::MapAbilityType,
   sprite::SimpleSpriteTextureKind,
@@ -250,7 +250,7 @@ pub enum Enemy {
   Imp(EnemyImp),
   Aranea(EnemyAranea),
   AraneaQueen(EnemyAraneaQueen),
-  Crawler(EnemyCrawler),
+  Dangler(EnemyDangler),
   /* Angelic Constructs */
   Defender(EnemyDefender),
   DefenderPrime(EnemyDefenderPrime),

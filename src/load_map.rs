@@ -45,7 +45,7 @@ pub enum MapEnemyName {
   Imp,
   Aranea,
   AraneaQueen,
-  Crawler,
+  Dangler,
   /* Angelic Constructs */
   Defender,
   DefenderPrime,
@@ -80,30 +80,30 @@ struct MapEnemySpawnPersistDestruction {
 }
 
 #[derive(Clone, Debug, Deserialize)]
-enum MapEnemySpawnCrawlerDirectionClass {
-  CrawlerDirection,
+enum MapEnemySpawnDanglerDirectionClass {
+  DanglerDirection,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize)]
-pub enum MapCrawlerDirection {
+pub enum MapDanglerDirection {
   Left,
   Right,
 }
 
-impl Into<enemy::crawler::Direction> for MapCrawlerDirection {
-  fn into(self) -> enemy::crawler::Direction {
+impl Into<enemy::dangler::Direction> for MapDanglerDirection {
+  fn into(self) -> enemy::dangler::Direction {
     match self {
-      MapCrawlerDirection::Left => enemy::crawler::Direction::Left,
-      MapCrawlerDirection::Right => enemy::crawler::Direction::Right,
+      MapDanglerDirection::Left => enemy::dangler::Direction::Left,
+      MapDanglerDirection::Right => enemy::dangler::Direction::Right,
     }
   }
 }
 
 #[derive(Clone, Debug, Deserialize)]
-struct MapEnemySpawnCrawlerDirection {
+struct MapEnemySpawnDanglerDirection {
   #[serde(rename = "name")]
-  _name: MapEnemySpawnCrawlerDirectionClass,
-  value: MapCrawlerDirection,
+  _name: MapEnemySpawnDanglerDirectionClass,
+  value: MapDanglerDirection,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -111,7 +111,7 @@ struct MapEnemySpawnCrawlerDirection {
 enum MapEnemySpawnProperties {
   AraneaEggId(MapEnemySpawnAraneaEggId),
   PersistDestruction(MapEnemySpawnPersistDestruction),
-  CrawlerDirection(MapEnemySpawnCrawlerDirection),
+  DanglerDirection(MapEnemySpawnDanglerDirection),
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -166,20 +166,20 @@ impl MapEnemySpawn {
             })
             .unwrap(),
         }),
-        MapEnemyName::Crawler => EnemySpawnEnemy::Crawler({
+        MapEnemyName::Dangler => EnemySpawnEnemy::Dangler({
           self
             .properties
             .as_ref()
             .and_then(|properties| {
               properties.iter().find_map(|property| {
-                if let MapEnemySpawnProperties::CrawlerDirection(crawler_direction) = property {
-                  Some(crawler_direction.value.clone())
+                if let MapEnemySpawnProperties::DanglerDirection(dangler_direction) = property {
+                  Some(dangler_direction.value.clone())
                 } else {
                   None
                 }
               })
             })
-            .expect("Crawler enemy found without crawler direction property")
+            .expect("Dangler enemy found without dangler direction property")
         }),
         MapEnemyName::Defender => EnemySpawnEnemy::Defender,
         MapEnemyName::DefenderPrime => EnemySpawnEnemy::DefenderPrime,
@@ -1100,7 +1100,7 @@ pub enum EnemySpawnEnemy {
   Imp,
   Aranea(Id),
   AraneaQueen(Id),
-  Crawler(MapCrawlerDirection),
+  Dangler(MapDanglerDirection),
   /* Angelic Constructs */
   Defender,
   DefenderPrime,
@@ -1254,7 +1254,7 @@ impl EnemySpawn {
           duration: BALANCING.enemies.aranea_queen.destroy_effect_duration,
           effect_kind: effects::NoiseDissolve,
         }),
-      EnemySpawnEnemy::Crawler(_) => ComponentSet::new()
+      EnemySpawnEnemy::Dangler(_) => ComponentSet::new()
         .insert(Damageable {
           status_effect_threshold: 20.0,
           hurtboxes,
@@ -1625,7 +1625,7 @@ fn hurtboxes_from_enemy_name(name: &EnemySpawnEnemy) -> Vec<Collider> {
       BALANCING.enemies.aranea_queen.colliders_side_length,
       BALANCING.enemies.aranea_queen.colliders_side_length,
     )],
-    EnemySpawnEnemy::Crawler(_) => vec![ColliderBuilder::cuboid(0.5, 0.5)],
+    EnemySpawnEnemy::Dangler(_) => vec![ColliderBuilder::cuboid(0.5, 0.5)],
     EnemySpawnEnemy::Defender => vec![ColliderBuilder::cuboid(0.5, 0.5)],
     EnemySpawnEnemy::DefenderPrime => vec![ColliderBuilder::ball(2.5)],
     EnemySpawnEnemy::Seeker => vec![ColliderBuilder::cuboid(
@@ -1672,7 +1672,7 @@ fn hitboxes_from_enemy_name(name: &EnemySpawnEnemy) -> Vec<Collider> {
       BALANCING.enemies.aranea_queen.colliders_side_length,
       BALANCING.enemies.aranea_queen.colliders_side_length,
     )],
-    EnemySpawnEnemy::Crawler(_) => vec![ColliderBuilder::cuboid(0.5, 0.5)],
+    EnemySpawnEnemy::Dangler(_) => vec![ColliderBuilder::cuboid(0.5, 0.5)],
     EnemySpawnEnemy::Defender => vec![ColliderBuilder::cuboid(0.5, 0.5)],
     EnemySpawnEnemy::DefenderPrime => vec![ColliderBuilder::ball(2.5)],
     EnemySpawnEnemy::Seeker => {

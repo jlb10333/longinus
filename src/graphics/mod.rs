@@ -502,7 +502,7 @@ impl System for GraphicsSystem<GameInput> {
                 game_textures,
               )))
             }
-            Enemy::Crawler(crawler) => Some(sprite::crawler(
+            Enemy::Dangler(dangler) => Some(sprite::dangler(
               (physics_system.frame_count / 20) as i32,
               game_textures,
             )),

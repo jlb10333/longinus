@@ -181,7 +181,7 @@ fn enemy_behavior_generator(
               query_pipeline,
             )
           }
-          Enemy::Crawler(crawler) => crawler.behavior(handle, rigid_body_set, narrow_phase),
+          Enemy::Dangler(dangler) => dangler.behavior(handle, rigid_body_set, narrow_phase),
           Enemy::Defender(defender) => defender.behavior(
             handle,
             player_handle,
@@ -1387,7 +1387,7 @@ impl EnemyAraneaQueen {
   }
 }
 
-pub mod crawler {
+pub mod dangler {
   use std::f32::consts::PI;
 
   use itertools::Itertools;
@@ -1414,7 +1414,7 @@ pub mod crawler {
   }
 
   #[derive(Clone)]
-  pub struct EnemyCrawler {
+  pub struct EnemyDangler {
     pub state: State,
     pub direction: Direction,
     pub gun_angle: f32,
@@ -1423,7 +1423,7 @@ pub mod crawler {
   // behavior for Crawling returns force towards currently holding wall (to stick to wall) + forward movement force (based on direction)
   //   if shape query finds wall immediately ahead, or shape query slightly ahead and down finds no wall, transition to Turning() with the next angle (+- 90 deg) in the tuple
   // behavior for Turning transitions until collider points to the next angle, then transitions back to Crawling()
-  impl EnemyCrawler {
+  impl EnemyDangler {
     pub fn new(direction: Direction) -> Self {
       Self {
         state: State::Crawling,
@@ -1482,7 +1482,7 @@ pub mod crawler {
             movement_force,
             movement_vel,
             angvel: Some(0.0),
-            ..EnemyDecision::default(handle, Enemy::Crawler(self.clone()))
+            ..EnemyDecision::default(handle, Enemy::Dangler(self.clone()))
           }
         }
         State::Turning(next_angle) => {

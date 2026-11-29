@@ -477,7 +477,7 @@ pub fn aranea_egg(game_textures: &SpriteTextures) -> Vec<SpriteToDraw> {
   )]
 }
 
-pub fn crawler(index: i32, game_textures: &SpriteTextures) -> Vec<SpriteToDraw> {
+pub fn dangler(index: i32, game_textures: &SpriteTextures) -> Vec<SpriteToDraw> {
   draw_from_sprite_sheet(
     index,
     SpriteSheetArgs {
@@ -488,13 +488,13 @@ pub fn crawler(index: i32, game_textures: &SpriteTextures) -> Vec<SpriteToDraw> 
       offset: None,
       z_position: None,
     },
-    &game_textures.enemy_textures.crawler_texture,
+    &game_textures.enemy_textures.dangler_texture,
   )
 }
 
-pub fn crawler_gun(game_textures: &SpriteTextures) -> Vec<SpriteToDraw> {
+pub fn dangler_gun(game_textures: &SpriteTextures) -> Vec<SpriteToDraw> {
   vec![SpriteToDraw::default(
-    &game_textures.enemy_textures.crawler_gun_texture,
+    &game_textures.enemy_textures.dangler_gun_texture,
     Rect {
       x: 0.0,
       y: 0.0,
