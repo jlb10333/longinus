@@ -1420,9 +1420,10 @@ pub mod dangler {
     pub gun_angle: f32,
   }
 
-  // behavior for Crawling returns force towards currently holding wall (to stick to wall) + forward movement force (based on direction)
-  //   if shape query finds wall immediately ahead, or shape query slightly ahead and down finds no wall, transition to Turning() with the next angle (+- 90 deg) in the tuple
-  // behavior for Turning transitions until collider points to the next angle, then transitions back to Crawling()
+  /***
+  Dangler, changed from crawler
+  Dangler uses the chain just like the player ability. Mount points are annotated with a tiled param that is an index, and the dangler walks along the mount points by that index, ascending or descending by Direction, turning around at either end. Waits until in range of next mount point and grabs it before letting go of the previous one, once at the last mount point hangs on end mount point for a bit before heading back. Shoots at player from turret.
+  **/
   impl EnemyDangler {
     pub fn new(direction: Direction) -> Self {
       Self {
