@@ -111,8 +111,8 @@
             "scale": 2,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": -57,
-                "y": 1455.75
+                "x": 120,
+                "y": 159.75
             }
         },
         "maps/generated/MP11.json": {
@@ -120,7 +120,7 @@
             "selectedLayer": 2,
             "viewCenter": {
                 "x": 320,
-                "y": 200.5
+                "y": 199.5
             }
         },
         "maps/generated/MP14.json": {
@@ -128,7 +128,7 @@
             "selectedLayer": 2,
             "viewCenter": {
                 "x": 200,
-                "y": 200.5
+                "y": 199.5
             }
         },
         "maps/generated/MP15.json": {
@@ -144,7 +144,7 @@
             "selectedLayer": 3,
             "viewCenter": {
                 "x": 120,
-                "y": 199.875
+                "y": 200.125
             }
         },
         "maps/generated/MP19.json": {
@@ -152,7 +152,7 @@
             "selectedLayer": 0,
             "viewCenter": {
                 "x": 120,
-                "y": 201
+                "y": 199
             }
         },
         "maps/generated/MP2.json": {
@@ -160,15 +160,15 @@
             "selectedLayer": 2,
             "viewCenter": {
                 "x": 160.60606060606062,
-                "y": 162.12121212121212
+                "y": 159.09090909090912
             }
         },
         "maps/generated/MP20.json": {
             "scale": 3,
             "selectedLayer": 2,
             "viewCenter": {
-                "x": 199.99999999999997,
-                "y": 119.83333333333333
+                "x": 200,
+                "y": 119.83333333333334
             }
         },
         "maps/generated/MP21.json": {
@@ -184,7 +184,7 @@
             "selectedLayer": 0,
             "viewCenter": {
                 "x": 80,
-                "y": 81
+                "y": 79
             }
         },
         "maps/generated/MP24.json": {
@@ -199,24 +199,24 @@
             "scale": 1.5,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 199.99999999999997,
-                "y": 239.66666666666666
+                "x": 200,
+                "y": 240.33333333333331
             }
         },
         "maps/generated/MP26.json": {
             "scale": 0.75,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 315.99999999999994,
-                "y": -703.3333333333333
+                "x": 160,
+                "y": 319.33333333333337
             }
         },
         "maps/generated/MP28.json": {
-            "scale": 4,
+            "scale": 1.5,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 432,
-                "y": 223.875
+                "x": -132.33333333333337,
+                "y": 1119
             }
         },
         "maps/generated/MP3.json": {
@@ -224,7 +224,7 @@
             "selectedLayer": 0,
             "viewCenter": {
                 "x": 200,
-                "y": 199.75
+                "y": 200.25
             }
         },
         "maps/generated/MP30.json": {
@@ -232,7 +232,7 @@
             "selectedLayer": 2,
             "viewCenter": {
                 "x": 612,
-                "y": 257
+                "y": 255
             }
         },
         "maps/generated/MP31.json": {
@@ -240,23 +240,23 @@
             "selectedLayer": 0,
             "viewCenter": {
                 "x": 432,
-                "y": 223.83333333333331
+                "y": 224.16666666666666
             }
         },
         "maps/generated/MP4.json": {
-            "scale": 1,
+            "scale": 0.5,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": -419,
-                "y": 2042.5
+                "x": 35,
+                "y": 2105
             }
         },
         "maps/generated/MP5.json": {
             "scale": 1.5,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 239.99999999999997,
-                "y": 80.33333333333333
+                "x": 240,
+                "y": 79.66666666666666
             }
         },
         "maps/generated/MP6.json": {
@@ -264,7 +264,7 @@
             "selectedLayer": 3,
             "viewCenter": {
                 "x": 240,
-                "y": 201
+                "y": 199
             }
         },
         "maps/generated/MP7.json": {
@@ -272,7 +272,7 @@
             "selectedLayer": 3,
             "viewCenter": {
                 "x": 160,
-                "y": 199.75
+                "y": 200.25
             }
         },
         "maps/generated/MP9.json": {
@@ -288,7 +288,7 @@
             "selectedLayer": 3,
             "viewCenter": {
                 "x": 320,
-                "y": 199.66666666666666
+                "y": 199.66666666666669
             }
         },
         "maps/generated/boss1.json": {
@@ -304,7 +304,7 @@
             "selectedLayer": 0,
             "viewCenter": {
                 "x": 200,
-                "y": 200.5
+                "y": 199.5
             }
         },
         "maps/generated/rules.json": {
@@ -316,11 +316,11 @@
             }
         },
         "maps/generated/start.json": {
-            "scale": 0.75,
+            "scale": 5.5,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 202.66666666666663,
-                "y": -288.66666666666663
+                "x": 1173.909090909091,
+                "y": -913.5454545454545
             }
         },
         "maps/generated/start.json#colliders": {
@@ -453,8 +453,8 @@
             "scale": 2,
             "selectedLayer": 0,
             "viewCenter": {
-                "x": -0.5,
-                "y": -0.25
+                "x": 0.5,
+                "y": 0.25
             }
         },
         "menus/ability_pickup.menu.json": {
@@ -489,7 +489,7 @@
             "selectedLayer": 1,
             "viewCenter": {
                 "x": 80,
-                "y": 72.25
+                "y": 71.75
             }
         },
         "menus/menu_tileset.tsj": {
@@ -512,7 +512,7 @@
             "selectedLayer": 1,
             "viewCenter": {
                 "x": 80,
-                "y": 72.125
+                "y": 71.875
             }
         },
         "menus/pause_main.menu.json": {
@@ -520,7 +520,7 @@
             "selectedLayer": 1,
             "viewCenter": {
                 "x": 80,
-                "y": 72.25
+                "y": 71.75
             }
         },
         "menus/rules.json": {
@@ -528,7 +528,7 @@
             "selectedLayer": 1,
             "viewCenter": {
                 "x": 200,
-                "y": 186.5625
+                "y": 200.0625
             }
         },
         "menus/save.menu.json": {
@@ -544,7 +544,7 @@
             "selectedLayer": 1,
             "viewCenter": {
                 "x": 79.96970844377131,
-                "y": 71.91215448693677
+                "y": 72.03332071185159
             }
         },
         "tilesets/colliders.tsx": {
@@ -560,7 +560,7 @@
     "last.objectTemplatePath": "/home/jack/longinus/assets/maps/generated/templates",
     "last.worldFilePath": "/home/jack/longinus/assets/maps/generated",
     "loadedWorlds": [
-        "/home/jlb10333/longinus/assets/maps/generated/world.world"
+        "/home/jack/longinus/assets/maps/generated/world.world"
     ],
     "map.fixedSize": true,
     "map.height": 18,
@@ -600,7 +600,7 @@
         "maps/generated/boss1.json"
     ],
     "project": "project.tiled-project",
-    "property.type": "string",
+    "property.type": "int",
     "recentFiles": [
         "maps/generated/MP20.json",
         "maps/generated/MP11.json",

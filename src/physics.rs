@@ -17,12 +17,12 @@ use crate::{
   easing,
   ecs::{
     Activator, AddManaTankOnCollision, And, ChainMountArea, ChainSegment, ComponentSet, Damageable,
-    Damager, DestroyAfterFrames, DestroyOnCollision, Destroyed, DropOnDestroy, Enemy, EnemyGate,
-    Engine, Entity, EntityHandle, ExplodeOnCollision, Gate, GiveAbilityOnCollision,
-    GiveManaOnCollision, GivesItemOnCollision, GravitySource, HealOnCollision, Id,
-    IncreaseMaxHealthOnCollision, Locomotor, MapTransitionOnCollision, Not, OnDestroyEffect, Or,
-    PersistDestruction, SaveMenuOnCollision, SimpleActivatable, SimpleSprite, StatusEffect, Switch,
-    Terminal, TouchSensor,
+    Damager, DanglerIndexedChainMount, DestroyAfterFrames, DestroyOnCollision, Destroyed,
+    DropOnDestroy, Enemy, EnemyGate, Engine, Entity, EntityHandle, ExplodeOnCollision, Gate,
+    GiveAbilityOnCollision, GiveManaOnCollision, GivesItemOnCollision, GravitySource,
+    HealOnCollision, Id, IncreaseMaxHealthOnCollision, Locomotor, MapTransitionOnCollision, Not,
+    OnDestroyEffect, Or, PersistDestruction, SaveMenuOnCollision, SimpleActivatable, SimpleSprite,
+    StatusEffect, Switch, Terminal, TouchSensor,
   },
   effects,
   enemy::{
@@ -152,6 +152,61 @@ fn load_new_map(
     })
     .collect::<HashMap<_, _>>();
 
+  /* MARK: Spawn mount points. */
+  let mount_points = map
+    .mount_points
+    .iter()
+    .flat_map(|mount_point| {
+      let mount_point_handle = rigid_body_set.insert(mount_point.rigid_body.clone());
+      let zone_handle = collider_set.insert_with_parent(
+        mount_point.zone.clone(),
+        mount_point_handle,
+        &mut rigid_body_set,
+      );
+
+      collider_set.insert_with_parent(
+        mount_point.knob.clone(),
+        mount_point_handle,
+        &mut rigid_body_set,
+      );
+
+      let mount_point_entity = {
+        Entity {
+          handle: EntityHandle::RigidBody(mount_point_handle),
+          components: ComponentSet::new().insert(Id { id: mount_point.id }),
+          label: "mount".to_string(),
+        }
+      };
+
+      let chain_mount_area = ChainMountArea {
+        target_mount_body: mount_point_handle,
+      };
+      let components = ComponentSet::new().insert(chain_mount_area);
+      let components = mount_point
+        .indexed
+        .as_ref()
+        .map(|indexed_mount_point| {
+          components.insert(DanglerIndexedChainMount {
+            chain_mount_area,
+            for_entity: Id {
+              id: indexed_mount_point.id,
+            },
+            index: indexed_mount_point.index,
+          })
+        })
+        .unwrap_or(components);
+
+      [
+        Entity {
+          handle: EntityHandle::Collider(zone_handle),
+          components,
+          label: "zone".to_string(),
+        },
+        mount_point_entity,
+      ]
+    })
+    .collect::<Vec<_>>();
+
   /* MARK: Spawn enemies. */
   let enemies = map
     .enemy_spawns
@@ -163,6 +218,8 @@ fn load_new_map(
       ))
     })
     .map(|enemy_spawn| {
+      let id = enemy_spawn.persist.as_ref().expect("Expected enemy spawn persist information to be present when spawning enemies loaded from map").id;
+
       let handle = rigid_body_set.insert(enemy_spawn.rigid_body.clone());
       let hitboxes = enemy_spawn
         .hitboxes
@@ -195,7 +252,17 @@ fn load_new_map(
           let egg_handle = collider_set.insert(aranea_egg);
           Enemy::AraneaQueen(EnemyAraneaQueen::new(egg_handle))
         }
-        EnemySpawnEnemy::Dangler(direction) => Enemy::Dangler(EnemyDangler::new(direction.into())),
+        EnemySpawnEnemy::Dangler(direction, max_mount_index) => {
+          let initial_mount_point = mount_points.iter().find_map(|mount_point| {
+            mount_point.components.get::<DanglerIndexedChainMount>().and_then(|indexed_mount_point| {
+              if indexed_mount_point.index == 0 && indexed_mount_point.for_entity == id {
+                Some(indexed_mount_point.chain_mount_area.target_mount_body)
+              } else {None}
+            })
+          }).expect("Tried to spawn dangler but could not find initial mount point for it");
+          
+          Enemy::Dangler(EnemyDangler::new(direction.into(), max_mount_index, initial_mount_point))
+        },
         EnemySpawnEnemy::Defender => Enemy::Defender(EnemyDefender::new()),
         EnemySpawnEnemy::DefenderPrime => Enemy::DefenderPrime(EnemyDefenderPrime::new()),
         EnemySpawnEnemy::Seeker => Enemy::Seeker(EnemySeeker),
@@ -504,45 +571,6 @@ fn load_new_map(
           }),
         label: "locomotor".to_string(),
       }
-    })
-    .collect::<Vec<_>>();
-
-  /* MARK: Spawn mount points. */
-  let mount_points = map
-    .mount_points
-    .iter()
-    .flat_map(|mount_point| {
-      let mount_point_handle = rigid_body_set.insert(mount_point.rigid_body.clone());
-      let zone_handle = collider_set.insert_with_parent(
-        mount_point.zone.clone(),
-        mount_point_handle,
-        &mut rigid_body_set,
-      );
-
-      collider_set.insert_with_parent(
-        mount_point.knob.clone(),
-        mount_point_handle,
-        &mut rigid_body_set,
-      );
-
-      let mount_point_entity = {
-        Entity {
-          handle: EntityHandle::RigidBody(mount_point_handle),
-          components: ComponentSet::new().insert(Id { id: mount_point.id }),
-          label: "mount".to_string(),
-        }
-      };
-
-      [
-        Entity {
-          handle: EntityHandle::Collider(zone_handle),
-          components: ComponentSet::new().insert(ChainMountArea {
-            target_mount_body: mount_point_handle,
-          }),
-          label: "zone".to_string(),
-        },
-        mount_point_entity,
-      ]
     })
     .collect::<Vec<_>>();
 
@@ -929,6 +957,32 @@ fn load_new_map(
     acquired_health_tanks: list![],
     hitstop_frames_left: 0,
   })
+}
+
+impl PhysicsSystem {
+  pub fn query_collider(&self, collider_handle: ColliderHandle) -> Option<Rc<Entity>> {
+    self
+      .entities
+      .iter()
+      .find_map(|(handle, entity)| match *handle {
+        EntityHandle::Collider(handle) => {
+          if handle == collider_handle {
+            Some(entity.to_owned())
+          } else {
+            None
+          }
+        }
+        EntityHandle::RigidBody(handle) => {
+          if let Some(rb_parent) = self.collider_set[collider_handle].parent()
+            && handle == rb_parent
+          {
+            Some(entity.to_owned())
+          } else {
+            None
+          }
+        }
+      })
+  }
 }
 
 impl System for PhysicsSystem {
@@ -1564,8 +1618,8 @@ impl System for PhysicsSystem {
                 EnemySpawnEnemy::AraneaQueen(_) => {
                   panic!("Cannot spawn aranea child")
                 }
-                EnemySpawnEnemy::Dangler(direction) => {
-                  Enemy::Dangler(EnemyDangler::new(direction.into()))
+                EnemySpawnEnemy::Dangler(_, _) => {
+                  panic!("Cannot spawn dangler child")
                 }
                 EnemySpawnEnemy::Defender => Enemy::Defender(EnemyDefender::new()),
                 EnemySpawnEnemy::DefenderPrime => Enemy::DefenderPrime(EnemyDefenderPrime::new()),

@@ -1,4 +1,4 @@
-//89693910f1188e66d690d7f2b93687dd63a65a69be5ae4a11a3f7aff92871791  -
+//ff94bdc83d640acc665850c6bcdf374808fb5b5a0523e6b4db752e77ee544203  -
 use crate::{EXE_PATH, load_sprites_utils::load_texture_with_filter};
 use macroquad::prelude::Texture2D;
 pub struct SpriteTextures {
@@ -36,8 +36,8 @@ pub struct EnemyTextures {
   pub aranea_egg_texture: Texture2D,
   pub aranea_texture: Texture2D,
   pub aranea_queen_texture: Texture2D,
-  pub crawler_gun_texture: Texture2D,
-  pub crawler_texture: Texture2D,
+  pub dangler_gun_texture: Texture2D,
+  pub dangler_texture: Texture2D,
   pub defender_texture: Texture2D,
   pub defender_prime_texture: Texture2D,
   pub goblin_texture: Texture2D,
@@ -123,16 +123,16 @@ pub async fn load_game_textures() -> SpriteTextures {
   let module_double_damage_75_freq_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/ui/module/module_double_damage_75_freq.png")).await;
   let menu_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/ui/menu.png")).await;
   let seeker_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/seeker.png")).await;
-  let crawler_gun_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/crawler_gun.png")).await;
+  let dangler_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/dangler.png")).await;
   let aranea_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/aranea.png")).await;
   let defender_prime_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/defender_prime.png")).await;
-  let crawler_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/crawler.png")).await;
   let laser_gate_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/laser_gate.png")).await;
   let defender_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/defender.png")).await;
   let aranea_queen_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/aranea_queen.png")).await;
   let sniper_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/sniper.png")).await;
   let aranea_egg_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/aranea_egg.png")).await;
   let imp_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/imp.png")).await;
+  let dangler_gun_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/dangler_gun.png")).await;
   let goblin_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/enemy/goblin.png")).await;
   let touch_sensor_deactivated_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/activator/touch_sensor_deactivated.png")).await;
   let touch_sensor_activated_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/activator/touch_sensor_activated.png")).await;
@@ -167,8 +167,8 @@ pub async fn load_game_textures() -> SpriteTextures {
       aranea_egg_texture,
       aranea_texture,
       aranea_queen_texture,
-      crawler_gun_texture,
-      crawler_texture,
+      dangler_gun_texture,
+      dangler_texture,
       defender_texture,
       defender_prime_texture,
       goblin_texture,

@@ -93,8 +93,8 @@ pub enum MapDanglerDirection {
 impl Into<enemy::dangler::Direction> for MapDanglerDirection {
   fn into(self) -> enemy::dangler::Direction {
     match self {
-      MapDanglerDirection::Left => enemy::dangler::Direction::Left,
-      MapDanglerDirection::Right => enemy::dangler::Direction::Right,
+      MapDanglerDirection::Left => enemy::dangler::Direction::Ascend,
+      MapDanglerDirection::Right => enemy::dangler::Direction::Descend,
     }
   }
 }
@@ -107,11 +107,24 @@ struct MapEnemySpawnDanglerDirection {
 }
 
 #[derive(Clone, Debug, Deserialize)]
+enum MapEnemySpawnDanglerMaxMountIndexClass {
+  DanglerMaxMountIndex,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct MapEnemySpawnDanglerMaxMountIndex {
+  #[serde(rename = "name")]
+  _name: MapEnemySpawnDanglerMaxMountIndexClass,
+  value: i32,
+}
+
+#[derive(Clone, Debug, Deserialize)]
 #[serde(untagged)]
 enum MapEnemySpawnProperties {
   AraneaEggId(MapEnemySpawnAraneaEggId),
   PersistDestruction(MapEnemySpawnPersistDestruction),
   DanglerDirection(MapEnemySpawnDanglerDirection),
+  DanglerMaxMountIndex(MapEnemySpawnDanglerMaxMountIndex),
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -166,21 +179,39 @@ impl MapEnemySpawn {
             })
             .unwrap(),
         }),
-        MapEnemyName::Dangler => EnemySpawnEnemy::Dangler({
-          self
-            .properties
-            .as_ref()
-            .and_then(|properties| {
-              properties.iter().find_map(|property| {
-                if let MapEnemySpawnProperties::DanglerDirection(dangler_direction) = property {
-                  Some(dangler_direction.value.clone())
-                } else {
-                  None
-                }
+        MapEnemyName::Dangler => EnemySpawnEnemy::Dangler(
+          {
+            self
+              .properties
+              .as_ref()
+              .and_then(|properties| {
+                properties.iter().find_map(|property| {
+                  if let MapEnemySpawnProperties::DanglerDirection(dangler_direction) = property {
+                    Some(dangler_direction.value.clone())
+                  } else {
+                    None
+                  }
+                })
               })
-            })
-            .expect("Dangler enemy found without dangler direction property")
-        }),
+              .expect("Dangler enemy found without dangler direction property")
+          },
+          {
+            self
+              .properties
+              .as_ref()
+              .and_then(|properties| {
+                properties.iter().find_map(|property| {
+                  if let MapEnemySpawnProperties::DanglerMaxMountIndex(dangler_direction) = property
+                  {
+                    Some(dangler_direction.value.clone())
+                  } else {
+                    None
+                  }
+                })
+              })
+              .expect("Dangler enemy found without dangler max mount index property")
+          },
+        ),
         MapEnemyName::Defender => EnemySpawnEnemy::Defender,
         MapEnemyName::DefenderPrime => EnemySpawnEnemy::DefenderPrime,
         MapEnemyName::Seeker => EnemySpawnEnemy::Seeker,
@@ -678,6 +709,30 @@ struct MapChainSwitch {
 }
 
 #[derive(Clone, Debug, Deserialize)]
+enum MapIndexedMountPointClass {
+  IndexedMountPoint,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct MapIndexedMountPoint {
+  #[serde(rename = "name")]
+  _name: MapIndexedMountPointClass,
+  value: i32,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+enum MapTargetEntityClass {
+  TargetEntity,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct MapTargetEntity {
+  #[serde(rename = "name")]
+  _name: MapTargetEntityClass,
+  value: i32,
+}
+
+#[derive(Clone, Debug, Deserialize)]
 enum MapMountPointClass {
   MountPoint,
 }
@@ -687,6 +742,7 @@ struct MapMountPoint {
   id: i32,
   x: f32,
   y: f32,
+  properties: Option<(MapIndexedMountPoint, MapTargetEntity)>,
   #[serde(rename = "type")]
   _class: MapMountPointClass,
 }
@@ -1100,7 +1156,7 @@ pub enum EnemySpawnEnemy {
   Imp,
   Aranea(Id),
   AraneaQueen(Id),
-  Dangler(MapDanglerDirection),
+  Dangler(MapDanglerDirection, i32),
   /* Angelic Constructs */
   Defender,
   DefenderPrime,
@@ -1254,7 +1310,7 @@ impl EnemySpawn {
           duration: BALANCING.enemies.aranea_queen.destroy_effect_duration,
           effect_kind: effects::NoiseDissolve,
         }),
-      EnemySpawnEnemy::Dangler(_) => ComponentSet::new()
+      EnemySpawnEnemy::Dangler(_, _) => ComponentSet::new()
         .insert(Damageable {
           status_effect_threshold: 20.0,
           hurtboxes,
@@ -1516,8 +1572,15 @@ pub struct ChainSwitch {
 }
 
 #[derive(Clone)]
-pub struct MountPoint {
+pub struct IndexedMountPoint {
+  pub index: i32,
   pub id: i32,
+}
+
+#[derive(Clone)]
+pub struct ChainMountPoint {
+  pub id: i32,
+  pub indexed: Option<IndexedMountPoint>,
   pub rigid_body: RigidBody,
   pub zone: Collider,
   pub knob: Collider,
@@ -1625,7 +1688,7 @@ fn hurtboxes_from_enemy_name(name: &EnemySpawnEnemy) -> Vec<Collider> {
       BALANCING.enemies.aranea_queen.colliders_side_length,
       BALANCING.enemies.aranea_queen.colliders_side_length,
     )],
-    EnemySpawnEnemy::Dangler(_) => vec![ColliderBuilder::cuboid(0.5, 0.5)],
+    EnemySpawnEnemy::Dangler(_, _) => vec![ColliderBuilder::cuboid(0.5, 0.5)],
     EnemySpawnEnemy::Defender => vec![ColliderBuilder::cuboid(0.5, 0.5)],
     EnemySpawnEnemy::DefenderPrime => vec![ColliderBuilder::ball(2.5)],
     EnemySpawnEnemy::Seeker => vec![ColliderBuilder::cuboid(
@@ -1672,7 +1735,7 @@ fn hitboxes_from_enemy_name(name: &EnemySpawnEnemy) -> Vec<Collider> {
       BALANCING.enemies.aranea_queen.colliders_side_length,
       BALANCING.enemies.aranea_queen.colliders_side_length,
     )],
-    EnemySpawnEnemy::Dangler(_) => vec![ColliderBuilder::cuboid(0.5, 0.5)],
+    EnemySpawnEnemy::Dangler(_, _) => vec![ColliderBuilder::cuboid(0.5, 0.5)],
     EnemySpawnEnemy::Defender => vec![ColliderBuilder::cuboid(0.5, 0.5)],
     EnemySpawnEnemy::DefenderPrime => vec![ColliderBuilder::ball(2.5)],
     EnemySpawnEnemy::Seeker => {
@@ -1719,7 +1782,7 @@ pub enum MapComponent {
   GravitySource(GravitySource),
   AbilityPickup(AbilityPickup),
   ChainSwitch(ChainSwitch),
-  MountPoint(MountPoint),
+  MountPoint(ChainMountPoint),
   Or(Or),
   And(And),
   Gate(Gate),
@@ -2007,7 +2070,7 @@ impl Object {
         let mount_point_translation =
           physics_translation_from_map(mount_point.x, mount_point.y, 0.0, 0.0, map_height);
 
-        MapComponent::MountPoint(MountPoint {
+        MapComponent::MountPoint(ChainMountPoint {
           rigid_body: RigidBodyBuilder::dynamic()
             .translation(mount_point_translation)
             .build(),
@@ -2027,6 +2090,12 @@ impl Object {
             })
             .build(),
           id: mount_point.id,
+          indexed: mount_point.properties.clone().map(
+            |(map_indexed_mount_point, map_target_entity)| IndexedMountPoint {
+              index: map_indexed_mount_point.value,
+              id: map_target_entity.value,
+            },
+          ),
         })
       }
 
@@ -2427,7 +2496,7 @@ pub struct Map {
   pub gravity_sources: Vec<GravitySource>,
   pub ability_pickups: Vec<AbilityPickup>,
   pub chain_switches: Vec<ChainSwitch>,
-  pub mount_points: Vec<MountPoint>,
+  pub mount_points: Vec<ChainMountPoint>,
   pub ands: Vec<And>,
   pub ors: Vec<Or>,
   pub gates: Vec<Gate>,

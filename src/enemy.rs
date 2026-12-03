@@ -39,6 +39,8 @@ pub struct EnemyDecision {
   pub enemies_to_spawn: Vec<EnemyDecisionEnemySpawn>,
   pub colliders_sensor: bool,
   pub hitboxes_disabled: bool,
+  pub attach_chain_mount_points: Vec<RigidBodyHandle>,
+  pub detach_chain_mount_points: Vec<RigidBodyHandle>,
 }
 
 #[derive(Clone)]
@@ -56,6 +58,8 @@ impl EnemyDecision {
       weapon_outputs: vec![],
       colliders_sensor: false,
       hitboxes_disabled: false,
+      attach_chain_mount_points: Vec::new(),
+      detach_chain_mount_points: Vec::new(),
     }
   }
 }
@@ -97,7 +101,7 @@ impl System for EnemySystem {
   ) -> Rc<Self> {
     let system_deps!(physics_system) = Self::LDeps::get_deps(&ctx);
 
-    let rng = rand::RandGenerator::new();
+    let rng = RandGenerator::new();
     rng.srand(physics_system.frame_count as u64);
 
     let query_pipeline = physics_system.broad_phase.as_query_pipeline(
@@ -109,9 +113,7 @@ impl System for EnemySystem {
 
     let enemy_behavior = enemy_behavior_generator(
       physics_system.player_handle,
-      &physics_system.rigid_body_set,
-      &physics_system.collider_set,
-      &physics_system.narrow_phase,
+      &physics_system,
       &query_pipeline,
       &rng,
     );
@@ -128,12 +130,13 @@ impl System for EnemySystem {
 
 fn enemy_behavior_generator(
   player_handle: RigidBodyHandle,
-  rigid_body_set: &RigidBodySet,
-  collider_set: &ColliderSet,
-  narrow_phase: &NarrowPhase,
+  physics_system: &PhysicsSystem,
   query_pipeline: &QueryPipeline,
   rng: &RandGenerator,
 ) -> impl Fn((&EntityHandle, &Rc<Entity>)) -> Option<EnemyDecision> {
+  let rigid_body_set = &physics_system.rigid_body_set;
+  let collider_set = &physics_system.collider_set;
+  let narrow_phase = &physics_system.narrow_phase;
   let player_translation = rigid_body_set[player_handle].translation();
 
   move |(&handle, entity)| {
@@ -181,7 +184,7 @@ fn enemy_behavior_generator(
               query_pipeline,
             )
           }
-          Enemy::Dangler(dangler) => dangler.behavior(handle, rigid_body_set, narrow_phase),
+          Enemy::Dangler(dangler) => dangler.behavior(handle, physics_system),
           Enemy::Defender(defender) => defender.behavior(
             handle,
             player_handle,
@@ -1388,34 +1391,34 @@ impl EnemyAraneaQueen {
 }
 
 pub mod dangler {
-  use std::f32::consts::PI;
+  use rapier2d::dynamics::RigidBodyHandle;
 
-  use itertools::Itertools;
-  use rapier2d::{
-    dynamics::{RigidBodyHandle, RigidBodySet},
-    geometry::NarrowPhase,
-    na::Vector2,
+  use crate::{
+    balance::BALANCING,
+    ecs::{DanglerIndexedChainMount, Enemy},
+    physics::PhysicsSystem,
   };
 
-  use crate::{combat::distance_projection_physics, ecs::Enemy, units::UnitConvert2};
-
-  use super::EnemyDecision;
+  use super::{EnemyDecision, FramesLeft};
 
   #[derive(Clone)]
   pub enum Direction {
-    Left,
-    Right,
+    Ascend,
+    Descend,
   }
 
   #[derive(Clone)]
   pub enum State {
-    Crawling,
-    Turning(Vector2<f32>),
+    AttachNext(FramesLeft),
+    DetachPrev(FramesLeft, RigidBodyHandle),
   }
 
   #[derive(Clone)]
   pub struct EnemyDangler {
     pub state: State,
+    pub cur_mount_rigid_body: RigidBodyHandle,
+    pub cur_mount_index: i32,
+    pub max_mount_index: i32,
     pub direction: Direction,
     pub gun_angle: f32,
   }
@@ -1425,70 +1428,119 @@ pub mod dangler {
   Dangler uses the chain just like the player ability. Mount points are annotated with a tiled param that is an index, and the dangler walks along the mount points by that index, ascending or descending by Direction, turning around at either end. Waits until in range of next mount point and grabs it before letting go of the previous one, once at the last mount point hangs on end mount point for a bit before heading back. Shoots at player from turret.
   **/
   impl EnemyDangler {
-    pub fn new(direction: Direction) -> Self {
+    pub fn new(
+      direction: Direction,
+      max_mount_index: i32,
+      initial_mount_rigid_body: RigidBodyHandle,
+    ) -> Self {
       Self {
-        state: State::Crawling,
+        state: State::AttachNext(FramesLeft(
+          BALANCING.enemies.dangler.attach_next_initial_frames,
+        )),
+        cur_mount_rigid_body: initial_mount_rigid_body,
+        cur_mount_index: 0,
+        max_mount_index,
         direction,
         gun_angle: 0.0,
+      }
+    }
+
+    fn next_mount(&self) -> (i32, Direction) {
+      match self.direction {
+        Direction::Ascend => {
+          if self.cur_mount_index == self.max_mount_index {
+            (self.cur_mount_index - 1, Direction::Descend)
+          } else {
+            (self.cur_mount_index + 1, Direction::Ascend)
+          }
+        }
+        Direction::Descend => {
+          if self.cur_mount_index == 0 {
+            (self.cur_mount_index + 1, Direction::Ascend)
+          } else {
+            (self.cur_mount_index - 1, Direction::Descend)
+          }
+        }
       }
     }
 
     pub fn behavior(
       &self,
       handle: RigidBodyHandle,
-      rigid_body_set: &RigidBodySet,
-      narrow_phase: &NarrowPhase,
+      physics_system: &PhysicsSystem,
     ) -> EnemyDecision {
+      let balancing = &BALANCING.enemies.dangler;
+      let rigid_body_set = &physics_system.rigid_body_set;
+      let narrow_phase = &physics_system.narrow_phase;
+
       let self_rigid_body = &rigid_body_set[handle];
 
       match self.state {
-        State::Crawling => {
-          let self_angle = self_rigid_body.rotation().angle();
-          let movement_force = distance_projection_physics(self_angle - (PI / 2.0), 1.5).into_vec();
-
-          let contact_pairs = self_rigid_body
+        State::AttachNext(FramesLeft(0)) => {
+          let next_mount = self_rigid_body
             .colliders()
             .iter()
-            .flat_map(|collider_handle| narrow_phase.contact_pairs_with(*collider_handle))
-            .filter(|pair| pair.has_any_active_contact)
-            .collect_vec();
+            .flat_map(|collider_handle| {
+              narrow_phase
+                .intersection_pairs_with(*collider_handle)
+                .filter(|(_, _, contact)| *contact)
+                .map(|(collider1, collider2, _)| {
+                  if collider1 == *collider_handle {
+                    collider2
+                  } else {
+                    collider1
+                  }
+                })
+            })
+            .filter_map(|other_handle| physics_system.query_collider(other_handle))
+            .filter_map(|entity| entity.components.get::<DanglerIndexedChainMount>())
+            .find(|mount_point| mount_point.index == self.next_mount().0);
 
-          contact_pairs.iter().for_each(|pair| {
-            pair.manifolds.iter().for_each(|manifold| {
-              let self_local = if self_rigid_body.colliders().contains(&pair.collider1) {
-                manifold.local_n1
-              } else {
-                manifold.local_n2
-              };
-
-              println!("world {} self_local {}", manifold.data.normal, self_local);
-            });
-          });
-
-          let grounded = !contact_pairs.is_empty();
-
-          let movement_vel = if grounded {
-            let movement_vel = distance_projection_physics(self_angle, 2.5).into_vec();
-
-            println!(
-              "movement_force {} movement_vel {} self_angle {} \n",
-              movement_force, movement_vel, self_angle
-            );
-            Some(movement_vel)
+          if let Some(next_mount) = next_mount {
+            EnemyDecision {
+              attach_chain_mount_points: vec![next_mount.chain_mount_area.target_mount_body],
+              ..EnemyDecision::default(
+                handle,
+                Enemy::Dangler(Self {
+                  state: State::DetachPrev(
+                    FramesLeft(balancing.detach_prev_initial_frames),
+                    self.cur_mount_rigid_body,
+                  ),
+                  cur_mount_index: self.next_mount().0,
+                  direction: self.next_mount().1,
+                  cur_mount_rigid_body: next_mount.chain_mount_area.target_mount_body,
+                  ..self.clone()
+                }),
+              )
+            }
           } else {
-            None
-          };
-
-          EnemyDecision {
-            movement_force,
-            movement_vel,
-            angvel: Some(0.0),
-            ..EnemyDecision::default(handle, Enemy::Dangler(self.clone()))
+            EnemyDecision::default(handle, Enemy::Dangler(self.clone()))
           }
         }
-        State::Turning(next_angle) => {
-          todo!("")
-        }
+        State::AttachNext(FramesLeft(frames_left)) => EnemyDecision::default(
+          handle,
+          Enemy::Dangler(Self {
+            state: State::AttachNext(FramesLeft(frames_left - 1)),
+            ..self.clone()
+          }),
+        ),
+        State::DetachPrev(FramesLeft(0), prev_rigid_body) => EnemyDecision {
+          detach_chain_mount_points: vec![prev_rigid_body],
+          ..EnemyDecision::default(
+            handle,
+            Enemy::Dangler(Self {
+              state: State::AttachNext(FramesLeft(balancing.attach_next_initial_frames)),
+              ..self.clone()
+            }),
+          )
+        },
+        State::DetachPrev(FramesLeft(frames_left), prev_rigid_body) => EnemyDecision::default(
+          handle,
+          Enemy::Dangler(Self {
+            state: State::DetachPrev(FramesLeft(frames_left - 1), prev_rigid_body),
+            ..self.clone()
+          }),
+        ),
       }
     }
   }

@@ -141,6 +141,10 @@
             "damage": 10,
             "deteriorate_apply_amount": 60,
             "beam_thickness": 0.25
+        },
+        "dangler": {
+            "attach_next_initial_frames": 80,
+            "detach_prev_initial_frames": 60
         }
     },
     "weapons": {

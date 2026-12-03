@@ -190,6 +190,12 @@ pub struct LaserGateBalancing {
 }
 
 #[derive(Deserialize)]
+pub struct DanglerBalancing {
+  pub attach_next_initial_frames: i32,
+  pub detach_prev_initial_frames: i32,
+}
+
+#[derive(Deserialize)]
 pub struct EnemyBalancing {
   pub goblin: GoblinBalancing,
   pub imp: ImpBalancing,
@@ -202,6 +208,7 @@ pub struct EnemyBalancing {
   pub sniper: SniperBalancing,
   pub sniper_generator: SniperGeneratorBalancing,
   pub laser_gate: LaserGateBalancing,
+  pub dangler: DanglerBalancing,
 }
 
 #[derive(Deserialize)]

@@ -326,10 +326,18 @@ pub struct GiveAbilityOnCollision {
 }
 impl Component for GiveAbilityOnCollision {}
 
+#[derive(Clone, Copy)]
 pub struct ChainMountArea {
   pub target_mount_body: RigidBodyHandle,
 }
 impl Component for ChainMountArea {}
+
+pub struct DanglerIndexedChainMount {
+  pub index: i32,
+  pub for_entity: Id,
+  pub chain_mount_area: ChainMountArea,
+}
+impl Component for DanglerIndexedChainMount {}
 
 pub struct Switch {
   pub joint: ImpulseJointHandle,
