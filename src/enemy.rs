@@ -1469,6 +1469,8 @@ pub mod dangler {
       handle: RigidBodyHandle,
       physics_system: &PhysicsSystem,
     ) -> EnemyDecision {
+      println!("cur {} next {}", self.cur_mount_index, self.next_mount().0);
+
       let balancing = &BALANCING.enemies.dangler;
       let rigid_body_set = &physics_system.rigid_body_set;
       let narrow_phase = &physics_system.narrow_phase;
@@ -1497,6 +1499,7 @@ pub mod dangler {
             .find(|mount_point| mount_point.index == self.next_mount().0);
 
           if let Some(next_mount) = next_mount {
+            println!("attaching now");
             EnemyDecision {
               attach_chain_mount_points: vec![next_mount.chain_mount_area.target_mount_body],
               ..EnemyDecision::default(
@@ -1514,33 +1517,43 @@ pub mod dangler {
               )
             }
           } else {
+            println!("attaching but out of range");
             EnemyDecision::default(handle, Enemy::Dangler(self.clone()))
           }
         }
-        State::AttachNext(FramesLeft(frames_left)) => EnemyDecision::default(
-          handle,
-          Enemy::Dangler(Self {
-            state: State::AttachNext(FramesLeft(frames_left - 1)),
-            ..self.clone()
-          }),
-        ),
-        State::DetachPrev(FramesLeft(0), prev_rigid_body) => EnemyDecision {
-          detach_chain_mount_points: vec![prev_rigid_body],
-          ..EnemyDecision::default(
+        State::AttachNext(FramesLeft(frames_left)) => {
+          println!("attaching {}", frames_left);
+          EnemyDecision::default(
             handle,
             Enemy::Dangler(Self {
-              state: State::AttachNext(FramesLeft(balancing.attach_next_initial_frames)),
+              state: State::AttachNext(FramesLeft(frames_left - 1)),
               ..self.clone()
             }),
           )
-        },
-        State::DetachPrev(FramesLeft(frames_left), prev_rigid_body) => EnemyDecision::default(
-          handle,
-          Enemy::Dangler(Self {
-            state: State::DetachPrev(FramesLeft(frames_left - 1), prev_rigid_body),
-            ..self.clone()
-          }),
-        ),
+        }
+        State::DetachPrev(FramesLeft(0), prev_rigid_body) => {
+          println!("detaching now");
+          EnemyDecision {
+            detach_chain_mount_points: vec![prev_rigid_body],
+            ..EnemyDecision::default(
+              handle,
+              Enemy::Dangler(Self {
+                state: State::AttachNext(FramesLeft(balancing.attach_next_initial_frames)),
+                ..self.clone()
+              }),
+            )
+          }
+        }
+        State::DetachPrev(FramesLeft(frames_left), prev_rigid_body) => {
+          println!("detaching {}", frames_left);
+          EnemyDecision::default(
+            handle,
+            Enemy::Dangler(Self {
+              state: State::DetachPrev(FramesLeft(frames_left - 1), prev_rigid_body),
+              ..self.clone()
+            }),
+          )
+        }
       }
     }
   }

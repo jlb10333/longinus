@@ -8,39 +8,18 @@ use rpds::{HashTrieMap, HashTrieSet, List, ht_map, list};
 use std::{cell::RefCell, collections::HashMap, f32::consts::PI, rc::Rc};
 
 use crate::{
-  GameInput, SystemDeps,
-  ability::AbilitySystem,
-  balance::BALANCING,
-  camera::CameraSystem,
-  combat::{CombatSystem, WeaponModuleKind, WeaponOutputKind, distance_projection_physics},
-  controls::{ControlsSystem, angle_from_vec},
-  easing,
-  ecs::{
-    Activator, AddManaTankOnCollision, And, ChainMountArea, ChainSegment, ComponentSet, Damageable,
-    Damager, DanglerIndexedChainMount, DestroyAfterFrames, DestroyOnCollision, Destroyed,
-    DropOnDestroy, Enemy, EnemyGate, Engine, Entity, EntityHandle, ExplodeOnCollision, Gate,
-    GiveAbilityOnCollision, GiveManaOnCollision, GivesItemOnCollision, GravitySource,
-    HealOnCollision, Id, IncreaseMaxHealthOnCollision, Locomotor, MapTransitionOnCollision, Not,
-    OnDestroyEffect, Or, PersistDestruction, SaveMenuOnCollision, SimpleActivatable, SimpleSprite,
-    StatusEffect, Switch, Terminal, TouchSensor,
-  },
-  effects,
-  enemy::{
+  GameInput, SystemDeps, ability::AbilitySystem, balance::BALANCING, camera::CameraSystem, combat::{CombatSystem, WeaponModuleKind, WeaponOutputKind, distance_projection_physics}, controls::{ControlsSystem, angle_from_vec}, easing, ecs::{
+    Activator, AddManaTankOnCollision, And, ChainMountArea, ChainOwner, ChainSegment, ComponentSet, Damageable, Damager, DanglerIndexedChainMount, DestroyAfterFrames, DestroyOnCollision, Destroyed, DropOnDestroy, Enemy, EnemyGate, Engine, Entity, EntityHandle, ExplodeOnCollision, Gate, GiveAbilityOnCollision, GiveManaOnCollision, GivesItemOnCollision, GravitySource, HealOnCollision, Id, IncreaseMaxHealthOnCollision, Locomotor, MapTransitionOnCollision, Not, OnDestroyEffect, Or, PersistDestruction, SaveMenuOnCollision, SimpleActivatable, SimpleSprite, StatusEffect, Switch, Terminal, TouchSensor,
+  }, effects, enemy::{
     EnemyAranea, EnemyAraneaQueen, EnemyDefender, EnemyDefenderPrime, EnemyGoblin,
     EnemyGoblinState, EnemyImp, EnemyImpState, EnemyLaserGate, EnemySeeker, EnemySeekerGenerator,
     EnemySniper, EnemySniperGenerator, EnemySystem, dangler::EnemyDangler,
-  },
-  graphics::{VIRTUAL_SCREEN_HEIGHT, VIRTUAL_SCREEN_WIDTH},
-  load_map::{
+  }, graphics::{VIRTUAL_SCREEN_HEIGHT, VIRTUAL_SCREEN_WIDTH}, load_map::{
     BlockVariant, COLLISION_GROUP_CHAIN, COLLISION_GROUP_GRAVITY, COLLISION_GROUP_PLAYER,
     COLLISION_GROUP_PLAYER_INTERACTIBLE, COLLISION_GROUP_WALL, ENEMY_PROJECTILE_INTERACTION_GROUPS,
     EnemySpawnColliderHandles, EnemySpawnEnemy, Map, MapAbilityType, MapSystem, MapTile,
     PLAYER_INTERACTION_GROUPS,
-  },
-  sprite,
-  system::{GetDeps, System},
-  system_deps,
-  units::{PhysicsVector, ScreenVector, UnitConvert2, vec_zero},
+  }, sprite, system::{GetDeps, System}, system_deps, units::{PhysicsVector, ScreenVector, UnitConvert2, vec_zero},
 };
 
 const PLAYER_SPEED_LIMIT: f32 = 5.5;
@@ -217,7 +196,7 @@ fn load_new_map(
         enemy_spawn.persist.as_ref().unwrap().id.id,
       ))
     })
-    .map(|enemy_spawn| {
+    .flat_map(|enemy_spawn| {
       let id = enemy_spawn.persist.as_ref().expect("Expected enemy spawn persist information to be present when spawning enemies loaded from map").id;
 
       let handle = rigid_body_set.insert(enemy_spawn.rigid_body.clone());
@@ -283,7 +262,7 @@ fn load_new_map(
           hitboxes,
           hurtboxes,
         })
-        .insert(enemy)
+        .insert(enemy.clone())
         .insert(enemy_spawn_persist.id);
 
       let components = if enemy_spawn_persist.persist_destruction {
@@ -292,11 +271,16 @@ fn load_new_map(
         base_components
       };
 
-      Entity {
+      let additional_entities = match enemy {
+        Enemy::Dangler(dangler) => chain_entities_raw(handle, dangler.cur_mount_rigid_body, ChainOwner::Entity(EntityHandle::RigidBody(dangler.cur_mount_rigid_body)), &mut rigid_body_set, &mut collider_set, &mut impulse_joint_set).into_values().collect_vec(),
+        _ => vec![]
+      };
+      
+      [Entity {
         handle: EntityHandle::RigidBody(handle),
         components,
         label: "enemy".to_string(),
-      }
+      }].into_iter().chain(additional_entities)
     })
     .collect::<Vec<_>>();
 
@@ -1432,25 +1416,25 @@ impl System for PhysicsSystem {
 
     /* MARK: Carry out enemy behavior */
 
-    let entities = entities
-      .flat_map(|(_, entity)| {
+    let (entities, kill_chains): (Vec<_>, Vec<_>) = entities
+      .map(|(_, entity)| -> (Vec<(EntityHandle, Rc<Entity>)>, Vec<EntityHandle>) {
         let relevant_decision = enemy_system
           .decisions
           .iter()
           .find(|&decision| EntityHandle::RigidBody(decision.handle) == entity.handle);
         if relevant_decision.is_none() {
-          return vec![(entity.handle, entity.clone())];
+          return (vec![(entity.handle, entity.clone())], vec![]);
         }
         let relevant_decision = relevant_decision.unwrap();
 
         let EntityHandle::RigidBody(rigid_body_handle) = entity.handle else {
-          return vec![(
+          return (vec![(
             entity.handle,
             Rc::new(Entity {
               components: entity.components.with(relevant_decision.enemy.clone()),
               ..entity.as_ref().clone()
             }),
-          )];
+          )], vec![]);
         };
 
         if let Some(damager) = entity.components.get::<Damager>() {
@@ -1572,7 +1556,13 @@ impl System for PhysicsSystem {
           })
           .collect::<HashMap<_, _>>();
 
-        [(
+        let new_attached_chains = relevant_decision.attach_chain_mount_points.iter().flat_map(|mount_point| {
+          chain_entities(relevant_decision.handle, *mount_point, ChainOwner::Entity(EntityHandle::RigidBody(*mount_point)), rigid_body_set, &mut collider_set, &mut impulse_joint_set)
+        }).collect::<HashMap<_, _>>();
+
+        let new_detached_chains = relevant_decision.detach_chain_mount_points.iter().map(|mount_point| EntityHandle::RigidBody(*mount_point)).collect_vec();
+        
+        ([(
           entity.handle,
           Rc::new(Entity {
             components: entity.components.with(relevant_decision.enemy.clone()),
@@ -1581,6 +1571,7 @@ impl System for PhysicsSystem {
         )]
         .into_iter()
         .chain(new_projectiles)
+        .chain(new_attached_chains)
         .chain(
           relevant_decision
             .enemies_to_spawn
@@ -1652,9 +1643,29 @@ impl System for PhysicsSystem {
               )
             }),
         )
-        .collect()
-      })
-      .collect::<HashTrieMap<_, _>>();
+        .collect_vec(), new_detached_chains)
+      }).unzip();
+    let entities = entities.iter().flatten().collect_vec();
+    let kill_chains = kill_chains.iter().flatten().collect_vec();
+
+    let entities =
+      entities
+        .into_iter()
+        .map(|(handle, entity)| {
+          if let Some(chain_segment) = entity.components.get::<ChainSegment>() && let ChainOwner::Entity(mount_handle) = chain_segment.owner && kill_chains.iter().copied().contains(&mount_handle) {
+            return (
+              *handle,
+              Rc::new(Entity {
+                handle: *handle,
+                label: entity.label.clone(),
+                components: entity.components.with(Destroyed),
+              }),
+            );
+          }
+
+          (*handle, Rc::clone(entity))
+        })
+        .collect::<HashTrieMap<_, _>>();
 
     /* MARK: Spawn explosions for entities marked as explode on collision */
     let entities = entities
@@ -2202,173 +2213,7 @@ impl System for PhysicsSystem {
     });
 
     /* MARK: Initiate chain on selected mount point */
-    let chain_entities = ability_system.chain_to_mount_point.map(|mount_point| {
-      let player_translation = *rigid_body_set[self.player_handle].translation();
-
-      let vector_to_mount_point = rigid_body_set[mount_point].translation() - player_translation;
-      let distance_to_mount_point = vector_to_mount_point.magnitude();
-
-      let num_chain_segments = (distance_to_mount_point / CHAIN_SEGMENT_LENGTH).floor();
-      let initial_chain_segment_length = distance_to_mount_point % CHAIN_SEGMENT_LENGTH;
-
-      let unit_to_mount_point = vector_to_mount_point.normalize();
-
-      let rotation_angle = -angle_from_vec(PhysicsVector::from_vec(unit_to_mount_point));
-
-      let initial_chain_segment_shape = ColliderShape::cuboid(
-        initial_chain_segment_length / 2.0,
-        CHAIN_SEGMENT_HEIGHT / 2.0,
-      );
-
-      let initial_chain_segment = (
-        rigid_body_set.insert(
-          RigidBodyBuilder::dynamic()
-            .translation(
-              player_translation + (unit_to_mount_point * initial_chain_segment_length / 2.0),
-            )
-            .rotation(rotation_angle)
-            .angular_damping(CHAIN_ANGULAR_DAMPING)
-            .build(),
-        ),
-        initial_chain_segment_shape.clone(),
-      );
-      collider_set.insert_with_parent(
-        ColliderBuilder::new(initial_chain_segment_shape).collision_groups(InteractionGroups {
-          memberships: COLLISION_GROUP_CHAIN,
-          filter: Group::empty(),
-          ..Default::default()
-        }),
-        initial_chain_segment.0,
-        rigid_body_set,
-      );
-
-      let chain_segment_handles = (0..num_chain_segments as i32)
-        .map(|chain_segment_index| {
-          let chain_segment_handle = rigid_body_set.insert(
-            RigidBodyBuilder::dynamic()
-              .translation(
-                player_translation
-                  + (unit_to_mount_point
-                    * (initial_chain_segment_length
-                      + (CHAIN_SEGMENT_LENGTH * (chain_segment_index as f32 + 0.5)))),
-              )
-              .rotation(rotation_angle)
-              .angular_damping(CHAIN_ANGULAR_DAMPING)
-              .build(),
-          );
-          let collider_shape =
-            ColliderShape::cuboid(CHAIN_SEGMENT_LENGTH / 2.0, CHAIN_SEGMENT_HEIGHT / 2.0);
-          collider_set.insert_with_parent(
-            ColliderBuilder::new(collider_shape.clone()).collision_groups(InteractionGroups {
-              memberships: COLLISION_GROUP_CHAIN,
-              filter: Group::empty(),
-              ..Default::default()
-            }),
-            chain_segment_handle,
-            rigid_body_set,
-          );
-          (chain_segment_handle, collider_shape)
-        })
-        .collect::<List<_>>();
-
-      impulse_joint_set.insert(
-        self.player_handle,
-        initial_chain_segment.0,
-        RevoluteJointBuilder::new()
-          .local_anchor1(vector![0.0, 0.0].into())
-          .local_anchor2(
-            vector![
-              -initial_chain_segment_length / 2.0,
-              CHAIN_SEGMENT_HEIGHT / 2.0
-            ]
-            .into(),
-          )
-          .contacts_enabled(false)
-          .build(),
-        true,
-      );
-
-      let left_segment_anchor: OPoint<_, _> =
-        vector![CHAIN_SEGMENT_LENGTH / 2.0, CHAIN_SEGMENT_HEIGHT / 2.0].into();
-
-      let right_segment_anchor: OPoint<_, _> =
-        vector![-CHAIN_SEGMENT_LENGTH / 2.0, CHAIN_SEGMENT_HEIGHT / 2.0].into();
-
-      chain_segment_handles
-        .first()
-        .map(|(standard_segment_handle, _)| {
-          impulse_joint_set.insert(
-            initial_chain_segment.0,
-            *standard_segment_handle,
-            RevoluteJointBuilder::new()
-              .local_anchor1(
-                vector![
-                  initial_chain_segment_length / 2.0,
-                  CHAIN_SEGMENT_HEIGHT / 2.0,
-                ]
-                .into(),
-              )
-              .local_anchor2(right_segment_anchor),
-            //              .limits(CHAIN_SEGMENT_LIMITS),
-            true,
-          )
-        });
-
-      chain_segment_handles
-        .iter()
-        .reduce(|(segment_a_handle, _), segment_b| {
-          impulse_joint_set.insert(
-            *segment_a_handle,
-            segment_b.0,
-            RevoluteJointBuilder::new()
-              .local_anchor1(left_segment_anchor)
-              .local_anchor2(right_segment_anchor),
-            //              .limits(CHAIN_SEGMENT_LIMITS),
-            true,
-          );
-          segment_b
-        });
-
-      if let Some(last_segment_handle) = chain_segment_handles
-        .push_front(initial_chain_segment.clone())
-        .last()
-      {
-        impulse_joint_set.insert(
-          last_segment_handle.0,
-          mount_point,
-          RevoluteJointBuilder::new()
-            .local_anchor1(left_segment_anchor)
-            .local_anchor2(vector![0.0, 0.0].into()),
-          true,
-        );
-      };
-
-      chain_segment_handles
-        .push_front(initial_chain_segment)
-        .iter()
-        .map(|(handle, shape)| {
-          let handle = EntityHandle::RigidBody(*handle);
-          (
-            handle,
-            Rc::new(Entity {
-              handle,
-              components: ComponentSet::new()
-                .insert(ChainSegment)
-                .insert(SimpleSprite {
-                  kind: sprite::Chain(PhysicsVector::from_vec(
-                    shape.as_cuboid().unwrap().half_extents * 2.0,
-                  )),
-                })
-                .insert(OnDestroyEffect {
-                  duration: 20,
-                  effect_kind: effects::NoiseDissolve,
-                }),
-              label: "".to_string(),
-            }),
-          )
-        })
-        .collect::<HashTrieMap<_, _>>()
-    });
+    let chain_entities = ability_system.chain_to_mount_point.map(|mount_point| chain_entities(self.player_handle, mount_point, ChainOwner::Player, rigid_body_set, &mut collider_set, &mut impulse_joint_set));
 
     let entities = if let Some(chain_entities) = chain_entities {
       entities
@@ -2385,7 +2230,7 @@ impl System for PhysicsSystem {
       entities
         .into_iter()
         .map(|(&handle, entity)| {
-          if entity.components.get::<ChainSegment>().is_some() {
+          if let Some(chain_segment) = entity.components.get::<ChainSegment>() && let ChainOwner::Player = chain_segment.owner {
             return (
               handle,
               Rc::new(Entity {
@@ -2831,7 +2676,180 @@ impl System for PhysicsSystem {
       hitstop_frames_left: hitstop_frames,
     })
   }
+  }
+
+  fn chain_entities_raw(entity1_handle: RigidBodyHandle, entity2_handle: RigidBodyHandle, owner: ChainOwner, rigid_body_set: &mut RigidBodySet, collider_set: &mut ColliderSet, impulse_joint_set:  &mut ImpulseJointSet) -> HashMap<EntityHandle, Entity> {
+      let entity1_translation = *rigid_body_set[entity1_handle].translation();
+
+      let vector_to_entity2 = rigid_body_set[entity2_handle].translation() - entity1_translation;
+      let distance_to_mount_point = vector_to_entity2.magnitude();
+
+      let num_chain_segments = (distance_to_mount_point / CHAIN_SEGMENT_LENGTH).floor();
+      let initial_chain_segment_length = distance_to_mount_point % CHAIN_SEGMENT_LENGTH;
+
+      let unit_to_mount_point = vector_to_entity2.normalize();
+
+      let rotation_angle = -angle_from_vec(PhysicsVector::from_vec(unit_to_mount_point));
+
+      let initial_chain_segment_shape = ColliderShape::cuboid(
+        initial_chain_segment_length / 2.0,
+        CHAIN_SEGMENT_HEIGHT / 2.0,
+      );
+
+      let initial_chain_segment = (
+        rigid_body_set.insert(
+          RigidBodyBuilder::dynamic()
+            .translation(
+              entity1_translation + (unit_to_mount_point * initial_chain_segment_length / 2.0),
+            )
+            .rotation(rotation_angle)
+            .angular_damping(CHAIN_ANGULAR_DAMPING)
+            .build(),
+        ),
+        initial_chain_segment_shape.clone(),
+      );
+      collider_set.insert_with_parent(
+        ColliderBuilder::new(initial_chain_segment_shape).collision_groups(InteractionGroups {
+          memberships: COLLISION_GROUP_CHAIN,
+          filter: Group::empty(),
+          ..Default::default()
+        }),
+        initial_chain_segment.0,
+        rigid_body_set,
+      );
+
+      let chain_segment_handles = (0..num_chain_segments as i32)
+        .map(|chain_segment_index| {
+          let chain_segment_handle = rigid_body_set.insert(
+            RigidBodyBuilder::dynamic()
+              .translation(
+                entity1_translation
+                  + (unit_to_mount_point
+                    * (initial_chain_segment_length
+                      + (CHAIN_SEGMENT_LENGTH * (chain_segment_index as f32 + 0.5)))),
+              )
+              .rotation(rotation_angle)
+              .angular_damping(CHAIN_ANGULAR_DAMPING)
+              .build(),
+          );
+          let collider_shape =
+            ColliderShape::cuboid(CHAIN_SEGMENT_LENGTH / 2.0, CHAIN_SEGMENT_HEIGHT / 2.0);
+          collider_set.insert_with_parent(
+            ColliderBuilder::new(collider_shape.clone()).collision_groups(InteractionGroups {
+              memberships: COLLISION_GROUP_CHAIN,
+              filter: Group::empty(),
+              ..Default::default()
+            }),
+            chain_segment_handle,
+            rigid_body_set,
+          );
+          (chain_segment_handle, collider_shape)
+        })
+        .collect::<List<_>>();
+
+      impulse_joint_set.insert(
+        entity1_handle,
+        initial_chain_segment.0,
+        RevoluteJointBuilder::new()
+          .local_anchor1(vector![0.0, 0.0].into())
+          .local_anchor2(
+            vector![
+              -initial_chain_segment_length / 2.0,
+              CHAIN_SEGMENT_HEIGHT / 2.0
+            ]
+            .into(),
+          )
+          .contacts_enabled(false)
+          .build(),
+        true,
+      );
+
+      let left_segment_anchor: OPoint<_, _> =
+        vector![CHAIN_SEGMENT_LENGTH / 2.0, CHAIN_SEGMENT_HEIGHT / 2.0].into();
+
+      let right_segment_anchor: OPoint<_, _> =
+        vector![-CHAIN_SEGMENT_LENGTH / 2.0, CHAIN_SEGMENT_HEIGHT / 2.0].into();
+
+      chain_segment_handles
+        .first()
+        .map(|(standard_segment_handle, _)| {
+          impulse_joint_set.insert(
+            initial_chain_segment.0,
+            *standard_segment_handle,
+            RevoluteJointBuilder::new()
+              .local_anchor1(
+                vector![
+                  initial_chain_segment_length / 2.0,
+                  CHAIN_SEGMENT_HEIGHT / 2.0,
+                ]
+                .into(),
+              )
+              .local_anchor2(right_segment_anchor),
+            //              .limits(CHAIN_SEGMENT_LIMITS),
+            true,
+          )
+        });
+
+      chain_segment_handles
+        .iter()
+        .reduce(|(segment_a_handle, _), segment_b| {
+          impulse_joint_set.insert(
+            *segment_a_handle,
+            segment_b.0,
+            RevoluteJointBuilder::new()
+              .local_anchor1(left_segment_anchor)
+              .local_anchor2(right_segment_anchor),
+            //              .limits(CHAIN_SEGMENT_LIMITS),
+            true,
+          );
+          segment_b
+        });
+
+      if let Some(last_segment_handle) = chain_segment_handles
+        .push_front(initial_chain_segment.clone())
+        .last()
+      {
+        impulse_joint_set.insert(
+          last_segment_handle.0,
+          entity2_handle,
+          RevoluteJointBuilder::new()
+            .local_anchor1(left_segment_anchor)
+            .local_anchor2(vector![0.0, 0.0].into()),
+          true,
+        );
+      };
+
+      chain_segment_handles
+        .push_front(initial_chain_segment)
+        .iter()
+        .map(|(handle, shape)| {
+          let handle = EntityHandle::RigidBody(*handle);
+          (
+            handle,
+            Entity {
+              handle,
+              components: ComponentSet::new()
+                .insert(ChainSegment { owner })
+                .insert(SimpleSprite {
+                  kind: sprite::Chain(PhysicsVector::from_vec(
+                    shape.as_cuboid().unwrap().half_extents * 2.0,
+                  )),
+                })
+                .insert(OnDestroyEffect {
+                  duration: 20,
+                  effect_kind: effects::NoiseDissolve,
+                }),
+              label: "".to_string(),
+            },
+          )
+        })
+        .collect::<HashMap<_, _>>()
+  }
+
+fn chain_entities(entity1_handle: RigidBodyHandle, entity2_handle: RigidBodyHandle, owner: ChainOwner, rigid_body_set: &mut RigidBodySet, collider_set: &mut ColliderSet, impulse_joint_set:  &mut ImpulseJointSet) -> HashMap<EntityHandle, Rc<Entity>> {
+  chain_entities_raw(entity1_handle, entity2_handle, owner, rigid_body_set, collider_set, impulse_joint_set).into_iter().map(|(handle, entity)| (handle, Rc::new(entity))).collect::<HashMap<_, _>>()
 }
+  
 
 fn player_movement_impulse(
   controls_system: Rc<ControlsSystem<GameInput>>,

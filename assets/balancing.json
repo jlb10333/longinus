@@ -143,7 +143,7 @@
             "beam_thickness": 0.25
         },
         "dangler": {
-            "attach_next_initial_frames": 80,
+            "attach_next_initial_frames": 100,
             "detach_prev_initial_frames": 60
         }
     },
@@ -179,6 +179,6 @@
         "enemy_offscreen_indicator_max_enemy_distance": 350.0
     },
     "debug": {
-        "show_colliders": false
+        "show_colliders": true
     }
 }

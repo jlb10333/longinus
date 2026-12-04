@@ -350,7 +350,14 @@ pub struct Locomotor {
 }
 impl Component for Locomotor {}
 
-pub struct ChainSegment;
+#[derive(Clone, Copy)]
+pub enum ChainOwner {
+  Player,
+  Entity(EntityHandle),
+}
+pub struct ChainSegment {
+  pub owner: ChainOwner,
+}
 impl Component for ChainSegment {}
 
 pub struct SimpleActivatable {

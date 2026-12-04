@@ -132,11 +132,11 @@
             }
         },
         "maps/generated/MP15.json": {
-            "scale": 2,
-            "selectedLayer": 0,
+            "scale": 8,
+            "selectedLayer": 3,
             "viewCenter": {
-                "x": 160.25,
-                "y": 280.25
+                "x": 386.3125,
+                "y": 2568.6875
             }
         },
         "maps/generated/MP17.json": {
@@ -316,11 +316,14 @@
             }
         },
         "maps/generated/start.json": {
-            "scale": 5.5,
+            "expandedObjectLayers": [
+                2
+            ],
+            "scale": 1,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 1173.909090909091,
-                "y": -913.5454545454545
+                "x": 39.5,
+                "y": -1980.5
             }
         },
         "maps/generated/start.json#colliders": {

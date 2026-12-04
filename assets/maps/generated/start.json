@@ -266,7 +266,7 @@
                         {
                          "name":"IndexedMountPoint",
                          "type":"int",
-                         "value":0
+                         "value":1
                         }, 
                         {
                          "name":"TargetEntity",
@@ -307,6 +307,34 @@
                  "width":0,
                  "x":176,
                  "y":56
+                }, 
+                {
+                 "height":0,
+                 "id":55,
+                 "name":"Gravity Source",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"ActivatorId",
+                         "type":"object",
+                         "value":0
+                        }, 
+                        {
+                         "name":"Radius",
+                         "type":"float",
+                         "value":10
+                        }, 
+                        {
+                         "name":"Strength",
+                         "type":"float",
+                         "value":0.24
+                        }],
+                 "rotation":0,
+                 "type":"GravitySource",
+                 "visible":true,
+                 "width":0,
+                 "x":160,
+                 "y":160
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -315,7 +343,7 @@
          "y":0
         }],
  "nextlayerid":5,
- "nextobjectid":55,
+ "nextobjectid":56,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

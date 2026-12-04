@@ -1089,7 +1089,7 @@ pub const COLLISION_GROUP_ENEMY: Group = Group::GROUP_4;
 pub const COLLISION_GROUP_ENEMY_PROJECTILE: Group = Group::GROUP_5;
 pub const COLLISION_GROUP_PLAYER_INTERACTIBLE: Group = Group::GROUP_6;
 pub const COLLISION_GROUP_CHAIN: Group = Group::GROUP_7;
-pub const COLLISION_GROUP_GRAVITY: Group = Group::GROUP_8;
+pub const COLLISION_GROUP_GRAVITY: Group = Group::GROUP_9;
 
 pub const GRAVITY_INTERACTION_GROUPS: InteractionGroups = InteractionGroups {
   memberships: COLLISION_GROUP_GRAVITY,
@@ -1100,6 +1100,12 @@ pub const GRAVITY_INTERACTION_GROUPS: InteractionGroups = InteractionGroups {
 pub const PLAYER_INTERACTIBLE_GROUPS: InteractionGroups = InteractionGroups {
   memberships: COLLISION_GROUP_PLAYER_INTERACTIBLE,
   filter: COLLISION_GROUP_PLAYER,
+  test_mode: InteractionTestMode::And,
+};
+
+pub const CHAIN_MOUNT_INTERACTION_GROUPS: InteractionGroups = InteractionGroups {
+  memberships: COLLISION_GROUP_PLAYER_INTERACTIBLE,
+  filter: COLLISION_GROUP_PLAYER.union(COLLISION_GROUP_ENEMY),
   test_mode: InteractionTestMode::And,
 };
 
@@ -1115,6 +1121,7 @@ pub const ENEMY_INTERACTION_GROUPS: InteractionGroups = InteractionGroups {
   memberships: COLLISION_GROUP_ENEMY,
   filter: COLLISION_GROUP_PLAYER
     .union(COLLISION_GROUP_PLAYER_PROJECTILE)
+    .union(COLLISION_GROUP_PLAYER_INTERACTIBLE)
     .union(COLLISION_GROUP_WALL)
     .union(COLLISION_GROUP_GRAVITY),
   test_mode: InteractionTestMode::And,
@@ -2076,11 +2083,7 @@ impl Object {
             .build(),
           zone: ColliderBuilder::ball(10.0)
             .sensor(true)
-            .collision_groups(InteractionGroups {
-              memberships: COLLISION_GROUP_PLAYER_INTERACTIBLE,
-              filter: COLLISION_GROUP_PLAYER,
-              ..Default::default()
-            })
+            .collision_groups(CHAIN_MOUNT_INTERACTION_GROUPS)
             .build(),
           knob: ColliderBuilder::ball(0.1)
             .collision_groups(InteractionGroups {

@@ -33,7 +33,7 @@
   "player_max_health": 100.0,
   "visited_maps": ["start"],
   "acquired_boost": false,
-  "acquired_chain": false,
+  "acquired_chain": true,
   "mana_tanks_capacity": {
     "auto_recharge_mana_tanks": 3,
     "non_recharge_mana_tanks": 0
