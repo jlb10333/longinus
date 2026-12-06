@@ -502,10 +502,7 @@ impl System for GraphicsSystem<GameInput> {
                 game_textures,
               )))
             }
-            Enemy::Dangler(dangler) => Some(sprite::dangler(
-              (physics_system.frame_count / 20) as i32,
-              game_textures,
-            )),
+            Enemy::Dangler(dangler) => Some(sprite::dangler(game_textures)),
             Enemy::Sniper(sniper) => {
               if let EnemySniperState::Cooldown(frames_left) = sniper.state {
                 Some(sprite::sniper(

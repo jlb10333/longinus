@@ -491,19 +491,16 @@ pub fn aranea_egg(game_textures: &SpriteTextures) -> Vec<SpriteToDraw> {
   )]
 }
 
-pub fn dangler(index: i32, game_textures: &SpriteTextures) -> Vec<SpriteToDraw> {
-  draw_from_sprite_sheet(
-    index,
-    SpriteSheetArgs {
-      num_sprites: 3,
-      num_columns: 2,
-      width: 16,
-      height: 16,
-      offset: None,
-      z_position: None,
-    },
+pub fn dangler(game_textures: &SpriteTextures) -> Vec<SpriteToDraw> {
+  vec![SpriteToDraw::default(
     &game_textures.enemy_textures.dangler_texture,
-  )
+    Rect {
+      x: 0.0,
+      y: 0.0,
+      w: 16.0,
+      h: 16.0,
+    },
+  )]
 }
 
 pub fn dangler_gun(game_textures: &SpriteTextures) -> Vec<SpriteToDraw> {

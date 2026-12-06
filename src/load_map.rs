@@ -1103,7 +1103,7 @@ pub const PLAYER_INTERACTIBLE_GROUPS: InteractionGroups = InteractionGroups {
   test_mode: InteractionTestMode::And,
 };
 
-pub const CHAIN_MOUNT_INTERACTION_GROUPS: InteractionGroups = InteractionGroups {
+pub const CHAIN_MOUNT_GROUPS: InteractionGroups = InteractionGroups {
   memberships: COLLISION_GROUP_PLAYER_INTERACTIBLE,
   filter: COLLISION_GROUP_PLAYER.union(COLLISION_GROUP_ENEMY),
   test_mode: InteractionTestMode::And,
@@ -2083,7 +2083,7 @@ impl Object {
             .build(),
           zone: ColliderBuilder::ball(10.0)
             .sensor(true)
-            .collision_groups(CHAIN_MOUNT_INTERACTION_GROUPS)
+            .collision_groups(CHAIN_MOUNT_GROUPS)
             .build(),
           knob: ColliderBuilder::ball(0.1)
             .collision_groups(InteractionGroups {

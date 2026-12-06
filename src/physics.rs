@@ -1418,14 +1418,14 @@ impl System for PhysicsSystem {
 
     /* MARK: Carry out enemy behavior */
 
-    let (entities, kill_chains): (Vec<_>, Vec<_>) = entities.iter()
-      .map(|(_, entity)| -> (Vec<(EntityHandle, Rc<Entity>)>, Vec<ChainDirection>) {
+    let (entities, kill_chains, destroy_entities): (Vec<_>, Vec<_>, Vec<_>) = entities.iter()
+      .map(|(_, entity)| -> (Vec<(EntityHandle, Rc<Entity>)>, Vec<ChainDirection>, Vec<RigidBodyHandle>) {
         let relevant_decision = enemy_system
           .decisions
           .iter()
           .find(|&decision| EntityHandle::RigidBody(decision.handle) == entity.handle);
         if relevant_decision.is_none() {
-          return (vec![(entity.handle, (*entity).clone())], vec![]);
+          return (vec![(entity.handle, (*entity).clone())], vec![], vec![]);
         }
         let relevant_decision = relevant_decision.unwrap();
 
@@ -1436,7 +1436,7 @@ impl System for PhysicsSystem {
               components: entity.components.with(relevant_decision.enemy.clone()),
               ..entity.as_ref().clone()
             }),
-          )], vec![]);
+          )], vec![], vec![]);
         };
 
         if let Some(damager) = entity.components.get::<Damager>() {
@@ -1579,6 +1579,7 @@ impl System for PhysicsSystem {
           } 
         }).unzip();
         let adjust_new_segments = adjust_new_segments.into_iter().flatten();
+        let adjust_destroyed_segments = adjust_destroyed_segments.into_iter().flatten().collect_vec();
         
         ([(
           entity.handle,
@@ -1662,16 +1663,27 @@ impl System for PhysicsSystem {
               )
             }),
         )
-        .collect_vec(), new_detached_chains)
-      }).unzip();
+        .collect_vec(), new_detached_chains, adjust_destroyed_segments)
+      }).multiunzip();
     let entities = entities.iter().flatten().collect_vec();
     let kill_chains = kill_chains.iter().flatten().collect_vec();
-
+    let destroy_entities = destroy_entities.iter().flatten().map(|handle| EntityHandle::RigidBody(*handle)).collect_vec();
+    
     let entities =
       entities
         .into_iter()
         .map(|(handle, entity)| {        
           if let Some(chain_segment) = entity.components.get::<ChainSegment>() && kill_chains.iter().copied().contains(&chain_segment.direction) {
+            return (
+              *handle,
+              Rc::new(Entity {
+                handle: *handle,
+                label: entity.label.clone(),
+                components: entity.components.with(Destroyed),
+              }),
+            );
+          }
+          if destroy_entities.contains(handle) {
             return (
               *handle,
               Rc::new(Entity {
@@ -2881,10 +2893,11 @@ fn adjust_chain(direction: ChainDirection, chain_segments: Vec<RigidBodyHandle>,
   let chain_segment_lengths = chain_segments.values().map(|collider_handle| (*collider_handle, collider_set[*collider_handle].shape().as_cuboid().expect("chain segment wasn't a cuboid").half_extents.x * 2.0)).collect::<HashMap<_, _>>();
   
   let cur_chain_length: f32 = chain_segment_lengths.values().sum();
-  println!("adjusting, len {} num {}", cur_chain_length, chain_segments.len());
-
   let total_diff = target_length - cur_chain_length;
-  let capped_change = if total_diff > 0.0 { total_diff.min(max_increment) } else { total_diff.max(max_increment) };
+
+  println!("adjusting, len {} diff {} num {}", cur_chain_length, total_diff, chain_segments.len());
+
+  let capped_change = if total_diff > 0.0 { total_diff.min(max_increment) } else { total_diff.max(-max_increment) };
   println!("change this tick {}", capped_change);
 
   if capped_change.abs() < 0.001 { return AdjustChainOutput::DestroyedSegments(vec![]); }
@@ -2896,7 +2909,7 @@ fn adjust_chain(direction: ChainDirection, chain_segments: Vec<RigidBodyHandle>,
         Some((other_handle, joint_handle))
       } else {None}
     }).collect_vec();
-    if eligible_handles.len() != 1 {panic!("Expected exactly 1 chain segment to share a joint with direction.from")}
+    if eligible_handles.len() != 1 {panic!("Expected exactly 1 chain segment to share a joint with direction.from, found {}", eligible_handles.len())}
     eligible_handles[0]
   };
   let first_segment_length = chain_segment_lengths[&chain_segments[&first_segment_handle]];
@@ -2938,14 +2951,80 @@ fn adjust_chain(direction: ChainDirection, chain_segments: Vec<RigidBodyHandle>,
     
     AdjustChainOutput::NewSegments(new_segments)
   } else {
-    // let first_segment_shrinks = first_segment_length - capped_change;
+    let first_segment_new_length = (first_segment_length + capped_change).max(CHAIN_SEGMENT_LENGTH * 0.1);
 
-    // if first_segment_shrinks >= 0.0 {
-    //   collider_set[chain_segments[&first_segment_handle]].set_shape(SharedShape::new(Cuboid {half_extents: vector![(first_segment_length - first_segment_shrinks) / 2.0, CHAIN_SEGMENT_HEIGHT / 2.0]}));
-    //   return AdjustChainOutput::Destroyed(vec![]);
-    // }
+    if first_segment_new_length > CHAIN_SEGMENT_LENGTH * 0.1 {
+      println!("first segment new length {}", first_segment_new_length);
+          collider_set[chain_segments[&first_segment_handle]].set_shape(SharedShape::new(Cuboid {half_extents: vector![first_segment_new_length / 2.0, CHAIN_SEGMENT_HEIGHT / 2.0]}));
+      impulse_joint_set.get_mut(first_segment_joint_handle, true).unwrap().data.set_local_anchor2(     vector![
+                  -first_segment_new_length / 2.0,
+                  CHAIN_SEGMENT_HEIGHT / 2.0,
+                ].into()
+      );
 
-    todo!()
+      let first_segment_joints = impulse_joint_set.attached_joints(first_segment_handle).map(|(_, _, joint_handle, _)| joint_handle).collect_tuple::<(_, _)>().expect("Should be exactly 2 joints for chain segment");
+      let other_joint = if first_segment_joints.0 == first_segment_joint_handle {first_segment_joints.1} else {first_segment_joints.0};
+      impulse_joint_set.get_mut(other_joint, true).unwrap().data.set_local_anchor1(     vector![
+                  first_segment_new_length / 2.0,
+                  CHAIN_SEGMENT_HEIGHT / 2.0,
+                ].into()
+      );
+
+      return AdjustChainOutput::DestroyedSegments(vec![]);
+    }
+
+    let remaining_length = capped_change + first_segment_length;
+    let num_segments_removed = (remaining_length / CHAIN_SEGMENT_LENGTH).floor() as usize;
+
+    let removed_segments = (0..num_segments_removed+1).fold(list![(first_segment_joint_handle, first_segment_handle)], |prev, _| {
+      let (prev_joint, prev_handle) = prev.first().unwrap();
+
+      let prev_segment_joints = impulse_joint_set.attached_joints(*prev_handle).map(|(_, _, joint_handle, _)| joint_handle).collect_tuple::<(_, _)>().expect("Should be exactly 2 joints for chain segment");
+      let next_joint_handle = if prev_segment_joints.0 == *prev_joint {prev_segment_joints.1} else {prev_segment_joints.0};
+
+      let next_joint = impulse_joint_set.get(next_joint_handle).unwrap();
+
+      let next_handle = if next_joint.body1 == *prev_handle { next_joint.body2 } else {next_joint.body1};
+
+      prev.push_front((next_joint_handle, next_handle))
+    });
+
+    let (new_first_joint, new_first_segment) = removed_segments.first().unwrap();
+    let removed_segments = removed_segments.drop_first().unwrap().iter().map(|(_, handle)| *handle).collect_vec();
+    
+    let new_first_segment_new_length = CHAIN_SEGMENT_LENGTH - (remaining_length + (num_segments_removed as f32 * CHAIN_SEGMENT_LENGTH));
+
+          collider_set[chain_segments[new_first_segment]].set_shape(SharedShape::new(Cuboid {half_extents: vector![new_first_segment_new_length / 2.0, CHAIN_SEGMENT_HEIGHT / 2.0]}));
+
+      let new_first_segment_joints = impulse_joint_set.attached_joints(*new_first_segment).map(|(_, _, joint_handle, _)| joint_handle).collect_tuple::<(_, _)>().expect("Should be exactly 2 joints for chain segment");
+      let other_joint = if new_first_segment_joints.0 == *new_first_joint {new_first_segment_joints.1} else {new_first_segment_joints.0};
+      impulse_joint_set.get_mut(other_joint, true).unwrap().data.set_local_anchor1(     vector![
+                  new_first_segment_new_length / 2.0,
+                  CHAIN_SEGMENT_HEIGHT / 2.0,
+                ].into()
+      );
+
+    println!("removed {}", removed_segments.len());
+    if removed_segments.len() > 0 {
+    impulse_joint_set.insert(
+      direction.from,
+      *new_first_segment,
+        RevoluteJointBuilder::new()
+          .local_anchor1(vector![0.0, 0.0].into())
+          .local_anchor2(
+            vector![
+              -new_first_segment_new_length / 2.0,
+              CHAIN_SEGMENT_HEIGHT / 2.0
+            ]
+            .into(),
+          )
+          .contacts_enabled(false)
+          .build(),
+        true,
+    );
+    }
+
+    AdjustChainOutput::DestroyedSegments(removed_segments)
   }
 }
   

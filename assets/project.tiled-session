@@ -143,8 +143,8 @@
             "scale": 4,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 120,
-                "y": 200.125
+                "x": 119.875,
+                "y": 199.875
             }
         },
         "maps/generated/MP19.json": {
@@ -183,8 +183,8 @@
             "scale": 0.5,
             "selectedLayer": 0,
             "viewCenter": {
-                "x": 80,
-                "y": 79
+                "x": 79,
+                "y": 81
             }
         },
         "maps/generated/MP24.json": {
@@ -199,8 +199,8 @@
             "scale": 1.5,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 200,
-                "y": 240.33333333333331
+                "x": 199.66666666666663,
+                "y": 239.66666666666663
             }
         },
         "maps/generated/MP26.json": {
@@ -255,16 +255,16 @@
             "scale": 1.5,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 240,
-                "y": 79.66666666666666
+                "x": 239.66666666666663,
+                "y": 80.33333333333331
             }
         },
         "maps/generated/MP6.json": {
             "scale": 0.5,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 240,
-                "y": 199
+                "x": 239,
+                "y": 201
             }
         },
         "maps/generated/MP7.json": {
@@ -319,11 +319,11 @@
             "expandedObjectLayers": [
                 2
             ],
-            "scale": 1,
+            "scale": 4,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 39.5,
-                "y": -1980.5
+                "x": 126.875,
+                "y": 176.125
             }
         },
         "maps/generated/start.json#colliders": {
