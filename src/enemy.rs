@@ -3,6 +3,7 @@ use std::{f32::consts::PI, rc::Rc};
 use itertools::Itertools;
 use macroquad::{prelude::rand, rand::RandGenerator};
 use rapier2d::{na::Vector2, prelude::*};
+
 use rpds::{List, list};
 
 use crate::{
@@ -186,7 +187,7 @@ fn enemy_behavior_generator(
               query_pipeline,
             )
           }
-          Enemy::Dangler(dangler) => dangler.behavior(handle, physics_system),
+          Enemy::Dangler(dangler) => dangler.behavior(handle, physics_system, query_pipeline),
           Enemy::Defender(defender) => defender.behavior(
             handle,
             player_handle,
@@ -1393,12 +1394,18 @@ impl EnemyAraneaQueen {
 }
 
 pub mod dangler {
-  use rapier2d::dynamics::RigidBodyHandle;
+  use std::f32::consts::PI;
+
+  use rapier2d::{dynamics::RigidBodyHandle, prelude::*};
 
   use crate::{
     balance::BALANCING,
-    ecs::{DanglerIndexedChainMount, Enemy},
-    physics::PhysicsSystem,
+    combat::{Projectile, WeaponOutput, WeaponOutputKind, distance_projection_physics},
+    ecs::{ComponentSet, DanglerIndexedChainMount, Enemy, ExplodeOnCollision, SimpleSprite},
+    enemy::{detect_player_los, rotate_angle_to_target},
+    load_map::ENEMY_PROJECTILE_INTERACTION_GROUPS,
+    physics::{PhysicsSystem, absolute_angle},
+    sprite::SimpleSpriteTextureKind,
   };
 
   use super::{EnemyDecision, FramesLeft};
@@ -1416,6 +1423,13 @@ pub mod dangler {
   }
 
   #[derive(Clone)]
+  pub enum GunState {
+    Idle,
+    Cooldown(FramesLeft),
+    Shooting,
+  }
+
+  #[derive(Clone)]
   pub struct EnemyDangler {
     pub state: State,
     pub cur_mount_rigid_body: RigidBodyHandle,
@@ -1423,6 +1437,8 @@ pub mod dangler {
     pub max_mount_index: i32,
     pub direction: Direction,
     pub gun_angle: f32,
+    pub gun_state: GunState,
+    pub gun_burst_count: i32,
   }
 
   /***
@@ -1444,6 +1460,8 @@ pub mod dangler {
         max_mount_index,
         direction,
         gun_angle: 0.0,
+        gun_state: GunState::Idle,
+        gun_burst_count: 0,
       }
     }
 
@@ -1470,15 +1488,96 @@ pub mod dangler {
       &self,
       handle: RigidBodyHandle,
       physics_system: &PhysicsSystem,
+      query_pipeline: &QueryPipeline,
     ) -> EnemyDecision {
-      println!("cur {} next {}", self.cur_mount_index, self.next_mount().0);
-
       let balancing = &BALANCING.enemies.dangler;
       let rigid_body_set = &physics_system.rigid_body_set;
       let narrow_phase = &physics_system.narrow_phase;
 
       let self_rigid_body = &rigid_body_set[handle];
-      let adjust_chains = vec![(self.cur_mount_rigid_body, 4.0, 0.04)];
+      let adjust_chains = vec![(self.cur_mount_rigid_body, 3.0, 0.06)];
+
+      let player_los = detect_player_los(
+        &physics_system.rigid_body_set,
+        physics_system.player_handle,
+        handle,
+        query_pipeline,
+        &physics_system.collider_set,
+      );
+
+      let gun_angle = if player_los {
+        let player_translation =
+          physics_system.rigid_body_set[physics_system.player_handle].translation();
+        let vector_to_player = player_translation - self_rigid_body.translation();
+        let target_angle = -absolute_angle(vector_to_player) + (3.0 * PI / 2.0);
+
+        self.gun_angle
+          + rotate_angle_to_target(
+            self_rigid_body.rotation().angle() + self.gun_angle,
+            target_angle,
+            balancing.gun_angle_increment,
+          )
+      } else {
+        self.gun_angle
+      };
+
+      let (gun_state, gun_burst_count) = match self.gun_state {
+        GunState::Idle => (
+          if player_los {
+            GunState::Cooldown(FramesLeft(balancing.cooldown_initial_frames))
+          } else {
+            GunState::Idle
+          },
+          self.gun_burst_count,
+        ),
+        GunState::Cooldown(FramesLeft(0)) => (GunState::Shooting, self.gun_burst_count),
+        GunState::Cooldown(FramesLeft(frames_left)) => (
+          GunState::Cooldown(FramesLeft(frames_left - 1)),
+          self.gun_burst_count,
+        ),
+        GunState::Shooting => {
+          if self.gun_burst_count + 1 >= balancing.shots_per_burst {
+            (
+              GunState::Cooldown(FramesLeft(balancing.cooldown_initial_frames)),
+              0,
+            )
+          } else {
+            (
+              GunState::Cooldown(FramesLeft(balancing.burst_cooldown_initial_frames)),
+              self.gun_burst_count + 1,
+            )
+          }
+        }
+      };
+
+      let new_weapon_outputs = if let GunState::Shooting = gun_state {
+        let initial_impulse = distance_projection_physics(
+          self_rigid_body.rotation().angle() + gun_angle + PI / 2.0,
+          balancing.projectile_initial_force,
+        );
+
+        vec![WeaponOutput {
+          component_set: ComponentSet::new()
+            .insert(SimpleSprite {
+              kind: SimpleSpriteTextureKind::MissileProjectile,
+            })
+            .insert(ExplodeOnCollision {
+              radius: 1.5,
+              strength: BALANCING.player.missile_explosion_strength,
+              damage: 10.0,
+              interaction_groups: ENEMY_PROJECTILE_INTERACTION_GROUPS,
+            }),
+          ..WeaponOutput::default(WeaponOutputKind::Projectile(Projectile {
+            initial_impulse,
+            force_mod: 2.0,
+            collider: ColliderBuilder::ball(0.25)
+              .collision_groups(ENEMY_PROJECTILE_INTERACTION_GROUPS)
+              .build(),
+          }))
+        }]
+      } else {
+        vec![]
+      };
 
       match self.state {
         State::AttachNext(FramesLeft(0)) => {
@@ -1504,6 +1603,7 @@ pub mod dangler {
           if let Some(next_mount) = next_mount {
             EnemyDecision {
               attach_chain_mount_points: vec![next_mount.chain_mount_area.target_mount_body],
+              weapon_outputs: new_weapon_outputs,
               ..EnemyDecision::default(
                 handle,
                 Enemy::Dangler(Self {
@@ -1514,40 +1614,59 @@ pub mod dangler {
                   cur_mount_index: self.next_mount().0,
                   direction: self.next_mount().1,
                   cur_mount_rigid_body: next_mount.chain_mount_area.target_mount_body,
+                  gun_angle,
+                  gun_burst_count,
+                  gun_state,
                   ..self.clone()
                 }),
               )
             }
           } else {
-            EnemyDecision::default(handle, Enemy::Dangler(self.clone()))
+            EnemyDecision {
+              weapon_outputs: new_weapon_outputs,
+              adjust_chains,
+              ..EnemyDecision::default(handle, Enemy::Dangler(self.clone()))
+            }
           }
         }
         State::AttachNext(FramesLeft(frames_left)) => EnemyDecision {
+          weapon_outputs: new_weapon_outputs,
           adjust_chains,
           ..EnemyDecision::default(
             handle,
             Enemy::Dangler(Self {
               state: State::AttachNext(FramesLeft(frames_left - 1)),
+              gun_angle,
+              gun_burst_count,
+              gun_state,
               ..self.clone()
             }),
           )
         },
         State::DetachPrev(FramesLeft(0), prev_rigid_body) => EnemyDecision {
+          weapon_outputs: new_weapon_outputs,
           detach_chain_mount_points: vec![prev_rigid_body],
           ..EnemyDecision::default(
             handle,
             Enemy::Dangler(Self {
               state: State::AttachNext(FramesLeft(balancing.attach_next_initial_frames)),
+              gun_angle,
+              gun_burst_count,
+              gun_state,
               ..self.clone()
             }),
           )
         },
         State::DetachPrev(FramesLeft(frames_left), prev_rigid_body) => EnemyDecision {
+          weapon_outputs: new_weapon_outputs,
           adjust_chains,
           ..EnemyDecision::default(
             handle,
             Enemy::Dangler(Self {
               state: State::DetachPrev(FramesLeft(frames_left - 1), prev_rigid_body),
+              gun_angle,
+              gun_burst_count,
+              gun_state,
               ..self.clone()
             }),
           )
@@ -1955,7 +2074,7 @@ pub mod defender_prime {
 
           let turret_angle = {
             let vector_to_player = player_translation - rigid_body_set[handle].translation();
-            absolute_angle(&vector![vector_to_player.x, -vector_to_player.y])
+            absolute_angle(vector![vector_to_player.x, -vector_to_player.y])
           };
 
           EnemyDecision {
@@ -1995,10 +2114,10 @@ impl EnemySeeker {
     physics_rigid_bodies: &RigidBodySet,
   ) -> EnemyDecision {
     let self_rigid_body = &physics_rigid_bodies[handle];
-    let angvel = rotate_to_target(
+    let angvel = rotate_angvel_to_target(
       10.0,
       self_rigid_body,
-      absolute_angle(self_rigid_body.linvel()),
+      absolute_angle(*self_rigid_body.linvel()),
     );
     let movement_force = {
       let direction_to_player = player_translation - self_rigid_body.translation();
@@ -2103,9 +2222,8 @@ impl EnemySniper {
       BALANCING.enemies.sniper.shooting_force / BALANCING.enemies.sniper.collider_mass,
     )
     .unwrap_or(vector![1.0, 0.0]);
-    let target_angle = PI
-      - lead_direction.angle(&vector![1.0, 0.0]) * if lead_direction.y > 0.0 { -1.0 } else { 1.0 };
-    let angvel = rotate_to_target(
+    let target_angle = PI - absolute_angle(lead_direction);
+    let angvel = rotate_angvel_to_target(
       BALANCING.enemies.sniper.rotation_force,
       self_rigid_body,
       target_angle,
@@ -2362,7 +2480,7 @@ impl EnemyLaserGate {
     EnemyDecision {
       weapon_outputs: vec![weapon_output],
       movement_force: stop_linvel(100.0, rigid_body) * rigid_body.mass(),
-      angvel: Some(rotate_to_target(
+      angvel: Some(rotate_angvel_to_target(
         1.0,
         rigid_body,
         self.target_rotation_angle,
@@ -2409,7 +2527,7 @@ pub fn stop_linvel(move_speed: f32, rigid_body: &RigidBody) -> Vector2<f32> {
   }
 }
 
-pub fn rotate_to_target(force_mod: f32, rigid_body: &RigidBody, target_angle: f32) -> f32 {
+pub fn rotate_angvel_to_target(force_mod: f32, rigid_body: &RigidBody, target_angle: f32) -> f32 {
   let target_angle = target_angle % (2.0 * PI);
   let current_angle = rigid_body.rotation().angle() % (2.0 * PI);
   let current_angle = if target_angle - current_angle > PI {
@@ -2428,6 +2546,28 @@ pub fn rotate_to_target(force_mod: f32, rigid_body: &RigidBody, target_angle: f3
     -force_mod
   } else {
     force_mod
+  }
+}
+
+pub fn rotate_angle_to_target(current_angle: f32, target_angle: f32, increment: f32) -> f32 {
+  let target_angle = target_angle % (2.0 * PI);
+  let current_angle = current_angle % (2.0 * PI);
+
+  let angular_difference = target_angle - current_angle;
+  let angular_difference = if angular_difference > PI {
+    angular_difference - (2.0 * PI)
+  } else if angular_difference < -PI {
+    angular_difference + (2.0 * PI)
+  } else {
+    angular_difference
+  };
+
+  if angular_difference.abs() < increment {
+    angular_difference
+  } else if angular_difference < 0.0 {
+    -increment
+  } else {
+    increment
   }
 }
 

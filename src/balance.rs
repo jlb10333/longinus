@@ -193,6 +193,12 @@ pub struct LaserGateBalancing {
 pub struct DanglerBalancing {
   pub attach_next_initial_frames: i32,
   pub detach_prev_initial_frames: i32,
+  pub cooldown_initial_frames: i32,
+  pub burst_cooldown_initial_frames: i32,
+  pub shots_per_burst: i32,
+  pub projectile_damage: f32,
+  pub projectile_initial_force: f32,
+  pub gun_angle_increment: f32,
 }
 
 #[derive(Deserialize)]

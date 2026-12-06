@@ -1,7 +1,6 @@
 use std::ops::Deref;
 
 use derive_more::{Add, Div, Mul, Sub};
-use macroquad::window::screen_height;
 use rapier2d::{na::Vector2, prelude::*};
 
 use crate::{balance::BALANCING, graphics::VIRTUAL_SCREEN_HEIGHT};
@@ -24,6 +23,9 @@ pub trait UnitConvert2<Other>: UnitConvert<Other> {
   }
   fn y(self) -> f32 {
     self.into_vec().y
+  }
+  fn absolute_angle(&self) -> f32 {
+    self.into_vec().angle(&vector![1.0, 0.0]) * self.y().signum()
   }
 }
 

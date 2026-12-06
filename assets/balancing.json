@@ -143,8 +143,14 @@
             "beam_thickness": 0.25
         },
         "dangler": {
-            "attach_next_initial_frames": 80,
-            "detach_prev_initial_frames": 60
+            "attach_next_initial_frames": 90,
+            "detach_prev_initial_frames": 70,
+            "cooldown_initial_frames": 80,
+            "burst_cooldown_initial_frames": 20,
+            "shots_per_burst": 2,
+            "projectile_damage": 25,
+            "projectile_initial_force": 2.0,
+            "gun_angle_increment": 0.1
         }
     },
     "weapons": {

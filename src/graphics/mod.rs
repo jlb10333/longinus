@@ -502,7 +502,22 @@ impl System for GraphicsSystem<GameInput> {
                 game_textures,
               )))
             }
-            Enemy::Dangler(dangler) => Some(sprite::dangler(game_textures)),
+            Enemy::Dangler(dangler) => Some(
+              sprite::dangler(game_textures)
+                .into_iter()
+                .chain(sprite::dangler_gun(game_textures).iter().map(|sprite| {
+                  let enemy_rotation = physics_system.rigid_body_set
+                    [*handle.as_rb_handle().unwrap()]
+                  .rotation()
+                  .angle();
+
+                  sprite.with_rotation(
+                    2.0 * convert_rotation(enemy_rotation + PI / 2.0)
+                      + convert_rotation(dangler.gun_angle),
+                  )
+                }))
+                .collect_vec(),
+            ),
             Enemy::Sniper(sniper) => {
               if let EnemySniperState::Cooldown(frames_left) = sniper.state {
                 Some(sprite::sniper(

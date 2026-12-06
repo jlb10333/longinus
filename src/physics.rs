@@ -1372,11 +1372,7 @@ impl System for PhysicsSystem {
                 *rigid_body_set[self.player_handle].translation() + weapon_output.offset.into_vec(),
               )
               .rotation(
-                projectile.initial_impulse.y().signum()
-                  * projectile
-                    .initial_impulse
-                    .into_vec()
-                    .angle(&vector![1.0, 0.0]),
+                projectile.initial_impulse.absolute_angle()
               ),
           );
           let collider_handle =
@@ -1470,6 +1466,8 @@ impl System for PhysicsSystem {
             WeaponOutputKind::Projectile(projectile) => {
               let handle = rigid_body_set.insert(RigidBodyBuilder::dynamic().translation(
                 *rigid_body_set[rigid_body_handle].translation() + weapon_output.offset.into_vec(),
+              ).rotation(
+                projectile.initial_impulse.absolute_angle(),
               ));
               let collider_handle = collider_set.insert_with_parent(
                 projectile.collider.clone(),
@@ -2895,10 +2893,7 @@ fn adjust_chain(direction: ChainDirection, chain_segments: Vec<RigidBodyHandle>,
   let cur_chain_length: f32 = chain_segment_lengths.values().sum();
   let total_diff = target_length - cur_chain_length;
 
-  println!("adjusting, len {} diff {} num {}", cur_chain_length, total_diff, chain_segments.len());
-
   let capped_change = if total_diff > 0.0 { total_diff.min(max_increment) } else { total_diff.max(-max_increment) };
-  println!("change this tick {}", capped_change);
 
   if capped_change.abs() < 0.001 { return AdjustChainOutput::DestroyedSegments(vec![]); }
   
@@ -2937,14 +2932,11 @@ fn adjust_chain(direction: ChainDirection, chain_segments: Vec<RigidBodyHandle>,
     let first_segment_growth = first_segment_new_length - first_segment_length;
     let remaining_growth = capped_change - first_segment_growth;
 
-    println!("first segment new length: {}", first_segment_new_length);
-    println!("growth: first {} remaining {}", first_segment_growth, remaining_growth);
 
     if remaining_growth <= 0.00001 {
       return AdjustChainOutput::DestroyedSegments(vec![]);
     }
 
-    println!("=========adding new segments========");
 
     impulse_joint_set.remove(first_segment_joint_handle, true);
     let new_segments = chain_entities(direction, Some(ChainDirection { from: direction.from, to: first_segment_handle }), Some(remaining_growth), Some(vector![-CHAIN_SEGMENT_LENGTH / 2.0, 0.0]), rigid_body_set, collider_set, impulse_joint_set);
@@ -2954,7 +2946,6 @@ fn adjust_chain(direction: ChainDirection, chain_segments: Vec<RigidBodyHandle>,
     let first_segment_new_length = (first_segment_length + capped_change).max(CHAIN_SEGMENT_LENGTH * 0.1);
 
     if first_segment_new_length > CHAIN_SEGMENT_LENGTH * 0.1 {
-      println!("first segment new length {}", first_segment_new_length);
           collider_set[chain_segments[&first_segment_handle]].set_shape(SharedShape::new(Cuboid {half_extents: vector![first_segment_new_length / 2.0, CHAIN_SEGMENT_HEIGHT / 2.0]}));
       impulse_joint_set.get_mut(first_segment_joint_handle, true).unwrap().data.set_local_anchor2(     vector![
                   -first_segment_new_length / 2.0,
@@ -3004,7 +2995,6 @@ fn adjust_chain(direction: ChainDirection, chain_segments: Vec<RigidBodyHandle>,
                 ].into()
       );
 
-    println!("removed {}", removed_segments.len());
     if removed_segments.len() > 0 {
     impulse_joint_set.insert(
       direction.from,
@@ -3282,6 +3272,7 @@ fn spawn_explosion(
   }
 }
 
-pub fn absolute_angle(v: &Vector2<f32>) -> f32 {
-  v.angle(&vector![1.0, 0.0]) * if v.y > 0.0 { 1.0 } else { -1.0 }
+
+pub fn absolute_angle(v: Vector2<f32>) -> f32 {
+  v.angle(&vector![1.0, 0.0]) * v.y.signum()
 }
