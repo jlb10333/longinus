@@ -41,6 +41,7 @@ pub struct EnemyDecision {
   pub hitboxes_disabled: bool,
   pub attach_chain_mount_points: Vec<RigidBodyHandle>,
   pub detach_chain_mount_points: Vec<RigidBodyHandle>,
+  pub adjust_chains: Vec<(RigidBodyHandle, f32, f32)>,
 }
 
 #[derive(Clone)]
@@ -58,8 +59,9 @@ impl EnemyDecision {
       weapon_outputs: vec![],
       colliders_sensor: false,
       hitboxes_disabled: false,
-      attach_chain_mount_points: Vec::new(),
-      detach_chain_mount_points: Vec::new(),
+      attach_chain_mount_points: vec![],
+      detach_chain_mount_points: vec![],
+      adjust_chains: vec![],
     }
   }
 }
@@ -1523,13 +1525,16 @@ pub mod dangler {
         }
         State::AttachNext(FramesLeft(frames_left)) => {
           println!("attaching {}", frames_left);
-          EnemyDecision::default(
-            handle,
-            Enemy::Dangler(Self {
-              state: State::AttachNext(FramesLeft(frames_left - 1)),
-              ..self.clone()
-            }),
-          )
+          EnemyDecision {
+            adjust_chains: vec![(self.cur_mount_rigid_body, 100.0, 0.02)],
+            ..EnemyDecision::default(
+              handle,
+              Enemy::Dangler(Self {
+                state: State::AttachNext(FramesLeft(frames_left - 1)),
+                ..self.clone()
+              }),
+            )
+          }
         }
         State::DetachPrev(FramesLeft(0), prev_rigid_body) => {
           println!("detaching now");

@@ -585,11 +585,7 @@ impl System for GraphicsSystem<GameInput> {
           .chain(
             {
               entity.components.get::<SimpleSprite>().map(|sprite| {
-                get_sprites_to_draw(
-                  &sprite.kind,
-                  physics_system.frame_count,
-                  ctx.input.textures.as_ref(),
-                )
+                get_sprites_to_draw(&sprite.kind, &physics_system, ctx.input.textures.as_ref())
               })
             }
             .into_iter()

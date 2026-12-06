@@ -5,11 +5,13 @@ use macroquad::{
   prelude::Material,
   texture::Texture2D,
 };
+use rapier2d::geometry::ColliderHandle;
 
 use crate::{
   SpriteTextures,
   combat::WeaponModuleKind,
   easing::Easing,
+  physics::PhysicsSystem,
   units::{PhysicsVector, UnitConvert2},
 };
 
@@ -72,7 +74,7 @@ pub enum SimpleSpriteTextureKind {
   AraneaEgg,
   Explosion(Easing<f32>),
   SavePoint,
-  Chain(PhysicsVector),
+  Chain(ColliderHandle),
   DefenderPrimeBody,
 }
 
@@ -80,9 +82,11 @@ pub use SimpleSpriteTextureKind::*;
 
 pub fn get_sprites_to_draw(
   kind: &SimpleSpriteTextureKind,
-  frame_count: i64,
+  physics_system: &PhysicsSystem,
   game_textures: &SpriteTextures,
 ) -> Vec<SpriteToDraw> {
+  let frame_count = physics_system.frame_count;
+
   match kind {
     Player => player(game_textures),
     PlasmaProjectile => plasma_projectile(game_textures),
@@ -104,7 +108,17 @@ pub fn get_sprites_to_draw(
     AraneaEgg => aranea_egg(game_textures),
     Explosion(easing) => explosion((easing.at(frame_count as f32) * 5.0) as i32, game_textures),
     SavePoint => save_point((frame_count as i32 / 15) % 5, game_textures),
-    Chain(dimensions) => chain(dimensions, game_textures),
+    Chain(collider_handle) => {
+      let dimensions = PhysicsVector::from_vec(
+        physics_system.collider_set[*collider_handle]
+          .shape()
+          .as_cuboid()
+          .unwrap()
+          .half_extents
+          * 2.0,
+      );
+      chain(&dimensions, game_textures)
+    }
     DefenderPrimeBody => defender_prime_body(game_textures),
   }
 }

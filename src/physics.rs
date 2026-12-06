@@ -1,3 +1,4 @@
+
 use itertools::Itertools;
 use macroquad::prelude::rand;
 use rapier2d::{
@@ -9,7 +10,7 @@ use std::{cell::RefCell, collections::HashMap, f32::consts::PI, rc::Rc};
 
 use crate::{
   GameInput, SystemDeps, ability::AbilitySystem, balance::BALANCING, camera::CameraSystem, combat::{CombatSystem, WeaponModuleKind, WeaponOutputKind, distance_projection_physics}, controls::{ControlsSystem, angle_from_vec}, easing, ecs::{
-    Activator, AddManaTankOnCollision, And, ChainMountArea, ChainOwner, ChainSegment, ComponentSet, Damageable, Damager, DanglerIndexedChainMount, DestroyAfterFrames, DestroyOnCollision, Destroyed, DropOnDestroy, Enemy, EnemyGate, Engine, Entity, EntityHandle, ExplodeOnCollision, Gate, GiveAbilityOnCollision, GiveManaOnCollision, GivesItemOnCollision, GravitySource, HealOnCollision, Id, IncreaseMaxHealthOnCollision, Locomotor, MapTransitionOnCollision, Not, OnDestroyEffect, Or, PersistDestruction, SaveMenuOnCollision, SimpleActivatable, SimpleSprite, StatusEffect, Switch, Terminal, TouchSensor,
+    Activator, AddManaTankOnCollision, And, ChainMountArea, ChainDirection, ChainSegment, ComponentSet, Damageable, Damager, DanglerIndexedChainMount, DestroyAfterFrames, DestroyOnCollision, Destroyed, DropOnDestroy, Enemy, EnemyGate, Engine, Entity, EntityHandle, ExplodeOnCollision, Gate, GiveAbilityOnCollision, GiveManaOnCollision, GivesItemOnCollision, GravitySource, HealOnCollision, Id, IncreaseMaxHealthOnCollision, Locomotor, MapTransitionOnCollision, Not, OnDestroyEffect, Or, PersistDestruction, SaveMenuOnCollision, SimpleActivatable, SimpleSprite, StatusEffect, Switch, Terminal, TouchSensor,
   }, effects, enemy::{
     EnemyAranea, EnemyAraneaQueen, EnemyDefender, EnemyDefenderPrime, EnemyGoblin,
     EnemyGoblinState, EnemyImp, EnemyImpState, EnemyLaserGate, EnemySeeker, EnemySeekerGenerator,
@@ -265,6 +266,7 @@ fn load_new_map(
         .insert(enemy.clone())
         .insert(enemy_spawn_persist.id);
 
+      
       let components = if enemy_spawn_persist.persist_destruction {
         base_components.insert(PersistDestruction)
       } else {
@@ -272,7 +274,7 @@ fn load_new_map(
       };
 
       let additional_entities = match enemy {
-        Enemy::Dangler(dangler) => chain_entities_raw(handle, dangler.cur_mount_rigid_body, ChainOwner::Entity(EntityHandle::RigidBody(dangler.cur_mount_rigid_body)), &mut rigid_body_set, &mut collider_set, &mut impulse_joint_set).into_values().collect_vec(),
+        Enemy::Dangler(dangler) => chain_entities_raw(ChainDirection { from: handle, to: dangler.cur_mount_rigid_body }, None, None, None, &mut rigid_body_set, &mut collider_set, &mut impulse_joint_set).into_values().collect_vec(),
         _ => vec![]
       };
       
@@ -1412,18 +1414,18 @@ impl System for PhysicsSystem {
       })
       .collect::<HashTrieMap<_, _>>();
 
-    let entities = entities.into_iter().chain(new_weapon_outputs.iter());
+    let entities = entities.into_iter().chain(new_weapon_outputs.iter()).collect_vec();
 
     /* MARK: Carry out enemy behavior */
 
-    let (entities, kill_chains): (Vec<_>, Vec<_>) = entities
-      .map(|(_, entity)| -> (Vec<(EntityHandle, Rc<Entity>)>, Vec<EntityHandle>) {
+    let (entities, kill_chains): (Vec<_>, Vec<_>) = entities.iter()
+      .map(|(_, entity)| -> (Vec<(EntityHandle, Rc<Entity>)>, Vec<ChainDirection>) {
         let relevant_decision = enemy_system
           .decisions
           .iter()
           .find(|&decision| EntityHandle::RigidBody(decision.handle) == entity.handle);
         if relevant_decision.is_none() {
-          return (vec![(entity.handle, entity.clone())], vec![]);
+          return (vec![(entity.handle, (*entity).clone())], vec![]);
         }
         let relevant_decision = relevant_decision.unwrap();
 
@@ -1555,12 +1557,28 @@ impl System for PhysicsSystem {
             }
           })
           .collect::<HashMap<_, _>>();
-
+              
         let new_attached_chains = relevant_decision.attach_chain_mount_points.iter().flat_map(|mount_point| {
-          chain_entities(relevant_decision.handle, *mount_point, ChainOwner::Entity(EntityHandle::RigidBody(*mount_point)), rigid_body_set, &mut collider_set, &mut impulse_joint_set)
+          chain_entities(ChainDirection { from: rigid_body_handle, to: *mount_point }, None, None, None, rigid_body_set, &mut collider_set, &mut impulse_joint_set)
         }).collect::<HashMap<_, _>>();
 
-        let new_detached_chains = relevant_decision.detach_chain_mount_points.iter().map(|mount_point| EntityHandle::RigidBody(*mount_point)).collect_vec();
+        let new_detached_chains = relevant_decision.detach_chain_mount_points.iter().map(|mount_point| ChainDirection { from: rigid_body_handle, to: *mount_point }).collect_vec();
+
+        let (adjust_new_segments, adjust_destroyed_segments): (Vec<_>, Vec<_>) = relevant_decision.adjust_chains.iter().map(|(mount_point, target_length, increment)| {
+          let direction = ChainDirection {from: rigid_body_handle, to: *mount_point};
+
+          let chain_segments = entities.iter().filter_map(|(handle, entity)| {
+            if let EntityHandle::RigidBody(rigid_body_handle) = handle && let Some(chain_segment) = entity.components.get::<ChainSegment>() && chain_segment.direction == direction {Some(*rigid_body_handle)} else {None}
+          }).collect_vec();
+
+          adjust_chain(direction, chain_segments, *target_length, *increment, rigid_body_set, &mut collider_set, &mut impulse_joint_set)
+        }).map(|outcome| {
+          match outcome {
+            AdjustChainOutput::NewSegments(new_segments) => (new_segments, vec![]),
+            AdjustChainOutput::DestroyedSegments(destroyed_segments) => (HashMap::new(), destroyed_segments)
+          } 
+        }).unzip();
+        let adjust_new_segments = adjust_new_segments.into_iter().flatten();
         
         ([(
           entity.handle,
@@ -1571,7 +1589,8 @@ impl System for PhysicsSystem {
         )]
         .into_iter()
         .chain(new_projectiles)
-        .chain(new_attached_chains)
+         .chain(new_attached_chains)
+        .chain(adjust_new_segments)
         .chain(
           relevant_decision
             .enemies_to_spawn
@@ -1651,8 +1670,8 @@ impl System for PhysicsSystem {
     let entities =
       entities
         .into_iter()
-        .map(|(handle, entity)| {
-          if let Some(chain_segment) = entity.components.get::<ChainSegment>() && let ChainOwner::Entity(mount_handle) = chain_segment.owner && kill_chains.iter().copied().contains(&mount_handle) {
+        .map(|(handle, entity)| {        
+          if let Some(chain_segment) = entity.components.get::<ChainSegment>() && kill_chains.iter().copied().contains(&chain_segment.direction) {
             return (
               *handle,
               Rc::new(Entity {
@@ -2213,7 +2232,7 @@ impl System for PhysicsSystem {
     });
 
     /* MARK: Initiate chain on selected mount point */
-    let chain_entities = ability_system.chain_to_mount_point.map(|mount_point| chain_entities(self.player_handle, mount_point, ChainOwner::Player, rigid_body_set, &mut collider_set, &mut impulse_joint_set));
+    let chain_entities = ability_system.chain_to_mount_point.map(|mount_point| chain_entities(ChainDirection { from: self.player_handle, to: mount_point }, None, None, None, rigid_body_set, &mut collider_set, &mut impulse_joint_set));
 
     let entities = if let Some(chain_entities) = chain_entities {
       entities
@@ -2230,7 +2249,7 @@ impl System for PhysicsSystem {
       entities
         .into_iter()
         .map(|(&handle, entity)| {
-          if let Some(chain_segment) = entity.components.get::<ChainSegment>() && let ChainOwner::Player = chain_segment.owner {
+          if let Some(chain_segment) = entity.components.get::<ChainSegment>() && chain_segment.direction.from == self.player_handle {
             return (
               handle,
               Rc::new(Entity {
@@ -2678,14 +2697,16 @@ impl System for PhysicsSystem {
   }
   }
 
-  fn chain_entities_raw(entity1_handle: RigidBodyHandle, entity2_handle: RigidBodyHandle, owner: ChainOwner, rigid_body_set: &mut RigidBodySet, collider_set: &mut ColliderSet, impulse_joint_set:  &mut ImpulseJointSet) -> HashMap<EntityHandle, Entity> {
+fn chain_entities_raw(direction: ChainDirection, override_direction: Option<ChainDirection>, override_length: Option<f32>, override_local_offset_to: Option<Vector2<f32>>, rigid_body_set: &mut RigidBodySet, collider_set: &mut ColliderSet, impulse_joint_set:  &mut ImpulseJointSet) -> HashMap<EntityHandle, Entity> {
+  let entity1_handle = override_direction.unwrap_or(direction).from;
+  let entity2_handle = override_direction.unwrap_or(direction).to;
+  
       let entity1_translation = *rigid_body_set[entity1_handle].translation();
+  let vector_to_entity2 = rigid_body_set[entity2_handle].translation() - entity1_translation;
+  let target_length = override_length.unwrap_or(vector_to_entity2.magnitude());
 
-      let vector_to_entity2 = rigid_body_set[entity2_handle].translation() - entity1_translation;
-      let distance_to_mount_point = vector_to_entity2.magnitude();
-
-      let num_chain_segments = (distance_to_mount_point / CHAIN_SEGMENT_LENGTH).floor();
-      let initial_chain_segment_length = distance_to_mount_point % CHAIN_SEGMENT_LENGTH;
+      let num_chain_segments = (target_length / CHAIN_SEGMENT_LENGTH).floor();
+      let initial_chain_segment_length = target_length % CHAIN_SEGMENT_LENGTH;
 
       let unit_to_mount_point = vector_to_entity2.normalize();
 
@@ -2695,9 +2716,7 @@ impl System for PhysicsSystem {
         initial_chain_segment_length / 2.0,
         CHAIN_SEGMENT_HEIGHT / 2.0,
       );
-
-      let initial_chain_segment = (
-        rigid_body_set.insert(
+        let initial_chain_segment_handle = rigid_body_set.insert(
           RigidBodyBuilder::dynamic()
             .translation(
               entity1_translation + (unit_to_mount_point * initial_chain_segment_length / 2.0),
@@ -2705,17 +2724,21 @@ impl System for PhysicsSystem {
             .rotation(rotation_angle)
             .angular_damping(CHAIN_ANGULAR_DAMPING)
             .build(),
-        ),
-        initial_chain_segment_shape.clone(),
-      );
-      collider_set.insert_with_parent(
+        );
+        let initial_chain_segment_collider_handle = collider_set.insert_with_parent(
         ColliderBuilder::new(initial_chain_segment_shape).collision_groups(InteractionGroups {
           memberships: COLLISION_GROUP_CHAIN,
           filter: Group::empty(),
           ..Default::default()
         }),
-        initial_chain_segment.0,
+        initial_chain_segment_handle,
         rigid_body_set,
+      );
+
+
+      let initial_chain_segment = (
+        initial_chain_segment_handle,
+        initial_chain_segment_collider_handle
       );
 
       let chain_segment_handles = (0..num_chain_segments as i32)
@@ -2734,7 +2757,7 @@ impl System for PhysicsSystem {
           );
           let collider_shape =
             ColliderShape::cuboid(CHAIN_SEGMENT_LENGTH / 2.0, CHAIN_SEGMENT_HEIGHT / 2.0);
-          collider_set.insert_with_parent(
+          let collider_handle = collider_set.insert_with_parent(
             ColliderBuilder::new(collider_shape.clone()).collision_groups(InteractionGroups {
               memberships: COLLISION_GROUP_CHAIN,
               filter: Group::empty(),
@@ -2743,13 +2766,13 @@ impl System for PhysicsSystem {
             chain_segment_handle,
             rigid_body_set,
           );
-          (chain_segment_handle, collider_shape)
+          (chain_segment_handle, collider_handle)
         })
         .collect::<List<_>>();
 
       impulse_joint_set.insert(
         entity1_handle,
-        initial_chain_segment.0,
+        initial_chain_segment_handle,
         RevoluteJointBuilder::new()
           .local_anchor1(vector![0.0, 0.0].into())
           .local_anchor2(
@@ -2774,7 +2797,7 @@ impl System for PhysicsSystem {
         .first()
         .map(|(standard_segment_handle, _)| {
           impulse_joint_set.insert(
-            initial_chain_segment.0,
+            initial_chain_segment_handle,
             *standard_segment_handle,
             RevoluteJointBuilder::new()
               .local_anchor1(
@@ -2806,7 +2829,7 @@ impl System for PhysicsSystem {
         });
 
       if let Some(last_segment_handle) = chain_segment_handles
-        .push_front(initial_chain_segment.clone())
+        .push_front(initial_chain_segment)
         .last()
       {
         impulse_joint_set.insert(
@@ -2814,7 +2837,7 @@ impl System for PhysicsSystem {
           entity2_handle,
           RevoluteJointBuilder::new()
             .local_anchor1(left_segment_anchor)
-            .local_anchor2(vector![0.0, 0.0].into()),
+            .local_anchor2(override_local_offset_to.unwrap_or(vector![0.0, 0.0]).into()),
           true,
         );
       };
@@ -2822,18 +2845,16 @@ impl System for PhysicsSystem {
       chain_segment_handles
         .push_front(initial_chain_segment)
         .iter()
-        .map(|(handle, shape)| {
+        .map(|(handle, collider_handle)| {
           let handle = EntityHandle::RigidBody(*handle);
           (
             handle,
             Entity {
               handle,
               components: ComponentSet::new()
-                .insert(ChainSegment { owner })
+                .insert(ChainSegment { direction })
                 .insert(SimpleSprite {
-                  kind: sprite::Chain(PhysicsVector::from_vec(
-                    shape.as_cuboid().unwrap().half_extents * 2.0,
-                  )),
+                  kind: sprite::Chain(*collider_handle),
                 })
                 .insert(OnDestroyEffect {
                   duration: 20,
@@ -2846,8 +2867,86 @@ impl System for PhysicsSystem {
         .collect::<HashMap<_, _>>()
   }
 
-fn chain_entities(entity1_handle: RigidBodyHandle, entity2_handle: RigidBodyHandle, owner: ChainOwner, rigid_body_set: &mut RigidBodySet, collider_set: &mut ColliderSet, impulse_joint_set:  &mut ImpulseJointSet) -> HashMap<EntityHandle, Rc<Entity>> {
-  chain_entities_raw(entity1_handle, entity2_handle, owner, rigid_body_set, collider_set, impulse_joint_set).into_iter().map(|(handle, entity)| (handle, Rc::new(entity))).collect::<HashMap<_, _>>()
+fn chain_entities(direction: ChainDirection, override_direction: Option<ChainDirection>, override_length: Option<f32>, override_local_offset_to: Option<Vector2<f32>>, rigid_body_set: &mut RigidBodySet, collider_set: &mut ColliderSet, impulse_joint_set:  &mut ImpulseJointSet) -> HashMap<EntityHandle, Rc<Entity>> {
+  chain_entities_raw(direction, override_direction, override_length, override_local_offset_to, rigid_body_set, collider_set, impulse_joint_set).into_iter().map(|(handle, entity)| (handle, Rc::new(entity))).collect::<HashMap<_, _>>()
+}
+
+enum AdjustChainOutput {
+  NewSegments(HashMap<EntityHandle, Rc<Entity>>),
+  DestroyedSegments(Vec<RigidBodyHandle>),
+}
+fn adjust_chain(direction: ChainDirection, chain_segments: Vec<RigidBodyHandle>, target_length: f32, max_increment: f32, rigid_body_set: &mut RigidBodySet, collider_set: &mut ColliderSet, impulse_joint_set:  &mut ImpulseJointSet) -> AdjustChainOutput {
+  let chain_segments = chain_segments.iter().map(|handle| { let colliders = rigid_body_set[*handle].colliders(); if colliders.len() != 1 {panic!("Expected chain segment to have exactly 1 collider");} (*handle, colliders[0]) }).collect::<HashMap<_, _>>();
+
+  let chain_segment_lengths = chain_segments.values().map(|collider_handle| (*collider_handle, collider_set[*collider_handle].shape().as_cuboid().expect("chain segment wasn't a cuboid").half_extents.x * 2.0)).collect::<HashMap<_, _>>();
+  
+  let cur_chain_length: f32 = chain_segment_lengths.values().sum();
+  println!("adjusting, len {} num {}", cur_chain_length, chain_segments.len());
+
+  let total_diff = target_length - cur_chain_length;
+  let capped_change = if total_diff > 0.0 { total_diff.min(max_increment) } else { total_diff.max(max_increment) };
+  println!("change this tick {}", capped_change);
+
+  if capped_change.abs() < 0.001 { return AdjustChainOutput::DestroyedSegments(vec![]); }
+  
+  let (first_segment_handle, first_segment_joint_handle) = {
+    let eligible_handles = impulse_joint_set.attached_joints(direction.from).filter_map(|(rb_handle1, rb_handle2, joint_handle, _)| {
+      let other_handle = if rb_handle1 == direction.from {rb_handle2} else {rb_handle1};
+      if chain_segments.contains_key(&other_handle) {
+        Some((other_handle, joint_handle))
+      } else {None}
+    }).collect_vec();
+    if eligible_handles.len() != 1 {panic!("Expected exactly 1 chain segment to share a joint with direction.from")}
+    eligible_handles[0]
+  };
+  let first_segment_length = chain_segment_lengths[&chain_segments[&first_segment_handle]];
+
+
+  
+  if capped_change > 0.0 {
+    let first_segment_new_length = (first_segment_length + capped_change).min(CHAIN_SEGMENT_LENGTH);
+
+    collider_set[chain_segments[&first_segment_handle]].set_shape(SharedShape::new(Cuboid {half_extents: vector![first_segment_new_length / 2.0, CHAIN_SEGMENT_HEIGHT / 2.0]}));
+      impulse_joint_set.get_mut(first_segment_joint_handle, true).unwrap().data.set_local_anchor2(     vector![
+                  -first_segment_new_length / 2.0,
+                  CHAIN_SEGMENT_HEIGHT / 2.0,
+                ].into()
+      );
+
+    let first_segment_joints = impulse_joint_set.attached_joints(first_segment_handle).map(|(_, _, joint_handle, _)| joint_handle).collect_tuple::<(_, _)>().expect("Should be exactly 2 joints for chain segment");
+    let other_joint = if first_segment_joints.0 == first_segment_joint_handle {first_segment_joints.1} else {first_segment_joints.0};
+      impulse_joint_set.get_mut(other_joint, true).unwrap().data.set_local_anchor1(     vector![
+                  first_segment_new_length / 2.0,
+                  CHAIN_SEGMENT_HEIGHT / 2.0,
+                ].into()
+      );
+    
+    let first_segment_growth = first_segment_new_length - first_segment_length;
+    let remaining_growth = capped_change - first_segment_growth;
+
+    println!("first segment new length: {}", first_segment_new_length);
+    println!("growth: first {} remaining {}", first_segment_growth, remaining_growth);
+
+    if remaining_growth <= 0.00001 {
+      return AdjustChainOutput::DestroyedSegments(vec![]);
+    }
+
+    println!("=========adding new segments========");
+
+    impulse_joint_set.remove(first_segment_joint_handle, true);
+    let new_segments = chain_entities(direction, Some(ChainDirection { from: direction.from, to: first_segment_handle }), Some(remaining_growth), Some(vector![-CHAIN_SEGMENT_LENGTH / 2.0, 0.0]), rigid_body_set, collider_set, impulse_joint_set);
+    
+    AdjustChainOutput::NewSegments(new_segments)
+  } else {
+    // let first_segment_shrinks = first_segment_length - capped_change;
+
+    // if first_segment_shrinks >= 0.0 {
+    //   collider_set[chain_segments[&first_segment_handle]].set_shape(SharedShape::new(Cuboid {half_extents: vector![(first_segment_length - first_segment_shrinks) / 2.0, CHAIN_SEGMENT_HEIGHT / 2.0]}));
+    //   return AdjustChainOutput::Destroyed(vec![]);
+    // }
+
+    todo!()
+  }
 }
   
 
