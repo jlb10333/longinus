@@ -2824,10 +2824,6 @@ impl RawMap {
   }
 }
 
-pub fn load(data: &str) -> Map {
-  deser_map(data).as_map()
-}
-
 pub fn load_world() -> Option<World> {
   let world_path = Path::new(&current_dir().unwrap())
     .join("assets/maps/generated/world.world")

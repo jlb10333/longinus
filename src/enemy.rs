@@ -1625,7 +1625,15 @@ pub mod dangler {
             EnemyDecision {
               weapon_outputs: new_weapon_outputs,
               adjust_chains,
-              ..EnemyDecision::default(handle, Enemy::Dangler(self.clone()))
+              ..EnemyDecision::default(
+                handle,
+                Enemy::Dangler(Self {
+                  gun_angle,
+                  gun_burst_count,
+                  gun_state,
+                  ..self.clone()
+                }),
+              )
             }
           }
         }

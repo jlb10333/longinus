@@ -8,8 +8,8 @@
       - Game over menu
       - Terminal menu
     - Misc
+      - Mount point (non-active)
       - Status effects
-      - UI elements
       - Locomotor
       - Boost?
   - Core elements

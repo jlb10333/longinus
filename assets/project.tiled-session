@@ -212,11 +212,14 @@
             }
         },
         "maps/generated/MP28.json": {
+            "expandedObjectLayers": [
+                2
+            ],
             "scale": 1.5,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": -132.33333333333337,
-                "y": 1119
+                "x": 1625.6666666666665,
+                "y": -299.66666666666663
             }
         },
         "maps/generated/MP3.json": {
@@ -228,19 +231,22 @@
             }
         },
         "maps/generated/MP30.json": {
-            "scale": 0.5,
-            "selectedLayer": 2,
+            "expandedObjectLayers": [
+                2
+            ],
+            "scale": 2,
+            "selectedLayer": 3,
             "viewCenter": {
-                "x": 612,
-                "y": 255
+                "x": 15.25,
+                "y": 155.25
             }
         },
         "maps/generated/MP31.json": {
-            "scale": 3,
-            "selectedLayer": 0,
+            "scale": 2,
+            "selectedLayer": 3,
             "viewCenter": {
-                "x": 432,
-                "y": 224.16666666666666
+                "x": 398.25,
+                "y": 787.75
             }
         },
         "maps/generated/MP4.json": {
@@ -284,11 +290,11 @@
             }
         },
         "maps/generated/boost.json": {
-            "scale": 1.5,
+            "scale": 8,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 320,
-                "y": 199.66666666666669
+                "x": 1673.0625,
+                "y": 677.1875
             }
         },
         "maps/generated/boss1.json": {
@@ -300,11 +306,11 @@
             }
         },
         "maps/generated/boss2.json": {
-            "scale": 1,
-            "selectedLayer": 0,
+            "scale": 1.5,
+            "selectedLayer": 3,
             "viewCenter": {
-                "x": 200,
-                "y": 199.5
+                "x": 801.6666666666666,
+                "y": 100.33333333333331
             }
         },
         "maps/generated/rules.json": {
@@ -319,11 +325,11 @@
             "expandedObjectLayers": [
                 2
             ],
-            "scale": 4,
+            "scale": 1.5,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 984.875,
-                "y": -1285.625
+                "x": 1873.6666666666665,
+                "y": -753.6666666666666
             }
         },
         "maps/generated/start.json#colliders": {
@@ -603,7 +609,7 @@
         "maps/generated/boss1.json"
     ],
     "project": "project.tiled-project",
-    "property.type": "int",
+    "property.type": "object",
     "recentFiles": [
         "maps/generated/MP20.json",
         "maps/generated/MP11.json",

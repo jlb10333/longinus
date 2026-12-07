@@ -490,7 +490,7 @@
                         {
                          "name":"Strength",
                          "type":"float",
-                         "value":1.5
+                         "value":1.2
                         }],
                  "rotation":0,
                  "type":"GravitySource",
@@ -596,6 +596,17 @@
                  "id":34,
                  "name":"Mount Point",
                  "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":14
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
                  "rotation":0,
                  "type":"MountPoint",
                  "visible":true,
@@ -636,12 +647,23 @@
                  "id":37,
                  "name":"Mount Point",
                  "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":3
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":83
+                        }],
                  "rotation":0,
                  "type":"MountPoint",
                  "visible":true,
                  "width":0,
-                 "x":580,
-                 "y":108
+                 "x":588,
+                 "y":124
                 }, 
                 {
                  "height":0,
@@ -668,14 +690,25 @@
                  "type":"Glue",
                  "visible":true,
                  "width":0,
-                 "x":576,
-                 "y":104
+                 "x":584,
+                 "y":120
                 }, 
                 {
                  "height":0,
                  "id":39,
                  "name":"Mount Point",
                  "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":1
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
                  "rotation":0,
                  "type":"MountPoint",
                  "visible":true,
@@ -716,12 +749,23 @@
                  "id":41,
                  "name":"Mount Point",
                  "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":12
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
                  "rotation":0,
                  "type":"MountPoint",
                  "visible":true,
                  "width":0,
                  "x":564,
-                 "y":156
+                 "y":164
                 }, 
                 {
                  "height":0,
@@ -749,13 +793,24 @@
                  "visible":true,
                  "width":0,
                  "x":560,
-                 "y":152
+                 "y":160
                 }, 
                 {
                  "height":0,
                  "id":43,
                  "name":"Mount Point",
                  "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":4
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":83
+                        }],
                  "rotation":0,
                  "type":"MountPoint",
                  "visible":true,
@@ -796,6 +851,17 @@
                  "id":45,
                  "name":"Mount Point",
                  "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":10
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
                  "rotation":0,
                  "type":"MountPoint",
                  "visible":true,
@@ -836,6 +902,17 @@
                  "id":47,
                  "name":"Mount Point",
                  "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":5
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":83
+                        }],
                  "rotation":0,
                  "type":"MountPoint",
                  "visible":true,
@@ -876,6 +953,17 @@
                  "id":49,
                  "name":"Mount Point",
                  "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":7
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
                  "rotation":0,
                  "type":"MountPoint",
                  "visible":true,
@@ -916,6 +1004,17 @@
                  "id":51,
                  "name":"Mount Point",
                  "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":0
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":83
+                        }],
                  "rotation":0,
                  "type":"MountPoint",
                  "visible":true,
@@ -956,6 +1055,17 @@
                  "id":53,
                  "name":"Mount Point",
                  "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":5
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
                  "rotation":0,
                  "type":"MountPoint",
                  "visible":true,
@@ -996,6 +1106,17 @@
                  "id":55,
                  "name":"Mount Point",
                  "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":1
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":83
+                        }],
                  "rotation":0,
                  "type":"MountPoint",
                  "visible":true,
@@ -1036,6 +1157,17 @@
                  "id":57,
                  "name":"Mount Point",
                  "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":2
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":83
+                        }],
                  "rotation":0,
                  "type":"MountPoint",
                  "visible":true,
@@ -1076,6 +1208,17 @@
                  "id":59,
                  "name":"Mount Point",
                  "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":3
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
                  "rotation":0,
                  "type":"MountPoint",
                  "visible":true,
@@ -1146,7 +1289,7 @@
                         {
                          "name":"Strength",
                          "type":"float",
-                         "value":-5
+                         "value":-4
                         }],
                  "rotation":0,
                  "type":"GravitySource",
@@ -1154,6 +1297,452 @@
                  "width":0,
                  "x":636,
                  "y":124
+                }, 
+                {
+                 "id":64,
+                 "name":"Dangler",
+                 "properties":[
+                        {
+                         "name":"DanglerDirection",
+                         "type":"string",
+                         "value":"Right"
+                        }, 
+                        {
+                         "name":"DanglerMaxMountIndex",
+                         "type":"int",
+                         "value":14
+                        }],
+                 "rotation":90,
+                 "template":"templates\/EnemySpawn.tx",
+                 "x":560,
+                 "y":88
+                }, 
+                {
+                 "height":0,
+                 "id":66,
+                 "name":"Mount Point",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":2
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
+                 "rotation":0,
+                 "type":"MountPoint",
+                 "visible":true,
+                 "width":0,
+                 "x":628,
+                 "y":44
+                }, 
+                {
+                 "height":0,
+                 "id":67,
+                 "name":"Glue",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"Object1Id",
+                         "type":"object",
+                         "value":66
+                        }, 
+                        {
+                         "name":"Object1LocalX",
+                         "type":"float",
+                         "value":0
+                        }, 
+                        {
+                         "name":"Object1LocalY",
+                         "type":"float",
+                         "value":0
+                        }],
+                 "rotation":0,
+                 "type":"Glue",
+                 "visible":true,
+                 "width":0,
+                 "x":624,
+                 "y":40
+                }, 
+                {
+                 "height":0,
+                 "id":68,
+                 "name":"Mount Point",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":4
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
+                 "rotation":0,
+                 "type":"MountPoint",
+                 "visible":true,
+                 "width":0,
+                 "x":708,
+                 "y":52
+                }, 
+                {
+                 "height":0,
+                 "id":69,
+                 "name":"Glue",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"Object1Id",
+                         "type":"object",
+                         "value":68
+                        }, 
+                        {
+                         "name":"Object1LocalX",
+                         "type":"float",
+                         "value":0
+                        }, 
+                        {
+                         "name":"Object1LocalY",
+                         "type":"float",
+                         "value":0
+                        }],
+                 "rotation":0,
+                 "type":"Glue",
+                 "visible":true,
+                 "width":0,
+                 "x":704,
+                 "y":48
+                }, 
+                {
+                 "height":0,
+                 "id":70,
+                 "name":"Mount Point",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":6
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
+                 "rotation":0,
+                 "type":"MountPoint",
+                 "visible":true,
+                 "width":0,
+                 "x":740,
+                 "y":116
+                }, 
+                {
+                 "height":0,
+                 "id":71,
+                 "name":"Glue",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"Object1Id",
+                         "type":"object",
+                         "value":70
+                        }, 
+                        {
+                         "name":"Object1LocalX",
+                         "type":"float",
+                         "value":0
+                        }, 
+                        {
+                         "name":"Object1LocalY",
+                         "type":"float",
+                         "value":0
+                        }],
+                 "rotation":0,
+                 "type":"Glue",
+                 "visible":true,
+                 "width":0,
+                 "x":736,
+                 "y":112
+                }, 
+                {
+                 "height":0,
+                 "id":72,
+                 "name":"Mount Point",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":8
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
+                 "rotation":0,
+                 "type":"MountPoint",
+                 "visible":true,
+                 "width":0,
+                 "x":708,
+                 "y":180
+                }, 
+                {
+                 "height":0,
+                 "id":73,
+                 "name":"Glue",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"Object1Id",
+                         "type":"object",
+                         "value":72
+                        }, 
+                        {
+                         "name":"Object1LocalX",
+                         "type":"float",
+                         "value":0
+                        }, 
+                        {
+                         "name":"Object1LocalY",
+                         "type":"float",
+                         "value":0
+                        }],
+                 "rotation":0,
+                 "type":"Glue",
+                 "visible":true,
+                 "width":0,
+                 "x":704,
+                 "y":176
+                }, 
+                {
+                 "height":0,
+                 "id":74,
+                 "name":"Mount Point",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":9
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
+                 "rotation":0,
+                 "type":"MountPoint",
+                 "visible":true,
+                 "width":0,
+                 "x":676,
+                 "y":196
+                }, 
+                {
+                 "height":0,
+                 "id":75,
+                 "name":"Glue",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"Object1Id",
+                         "type":"object",
+                         "value":74
+                        }, 
+                        {
+                         "name":"Object1LocalX",
+                         "type":"float",
+                         "value":0
+                        }, 
+                        {
+                         "name":"Object1LocalY",
+                         "type":"float",
+                         "value":0
+                        }],
+                 "rotation":0,
+                 "type":"Glue",
+                 "visible":true,
+                 "width":0,
+                 "x":672,
+                 "y":192
+                }, 
+                {
+                 "height":0,
+                 "id":76,
+                 "name":"Mount Point",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":11
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
+                 "rotation":0,
+                 "type":"MountPoint",
+                 "visible":true,
+                 "width":0,
+                 "x":588,
+                 "y":188
+                }, 
+                {
+                 "height":0,
+                 "id":77,
+                 "name":"Glue",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"Object1Id",
+                         "type":"object",
+                         "value":76
+                        }, 
+                        {
+                         "name":"Object1LocalX",
+                         "type":"float",
+                         "value":0
+                        }, 
+                        {
+                         "name":"Object1LocalY",
+                         "type":"float",
+                         "value":0
+                        }],
+                 "rotation":0,
+                 "type":"Glue",
+                 "visible":true,
+                 "width":0,
+                 "x":584,
+                 "y":184
+                }, 
+                {
+                 "height":0,
+                 "id":78,
+                 "name":"Mount Point",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":13
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
+                 "rotation":0,
+                 "type":"MountPoint",
+                 "visible":true,
+                 "width":0,
+                 "x":540,
+                 "y":140
+                }, 
+                {
+                 "height":0,
+                 "id":79,
+                 "name":"Glue",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"Object1Id",
+                         "type":"object",
+                         "value":78
+                        }, 
+                        {
+                         "name":"Object1LocalX",
+                         "type":"float",
+                         "value":0
+                        }, 
+                        {
+                         "name":"Object1LocalY",
+                         "type":"float",
+                         "value":0
+                        }],
+                 "rotation":0,
+                 "type":"Glue",
+                 "visible":true,
+                 "width":0,
+                 "x":536,
+                 "y":136
+                }, 
+                {
+                 "height":0,
+                 "id":81,
+                 "name":"Mount Point",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"IndexedMountPoint",
+                         "type":"int",
+                         "value":0
+                        }, 
+                        {
+                         "name":"TargetEntity",
+                         "type":"int",
+                         "value":64
+                        }],
+                 "rotation":0,
+                 "type":"MountPoint",
+                 "visible":true,
+                 "width":0,
+                 "x":548,
+                 "y":68
+                }, 
+                {
+                 "height":0,
+                 "id":82,
+                 "name":"Glue",
+                 "opacity":1,
+                 "properties":[
+                        {
+                         "name":"Object1Id",
+                         "type":"object",
+                         "value":81
+                        }, 
+                        {
+                         "name":"Object1LocalX",
+                         "type":"float",
+                         "value":0
+                        }, 
+                        {
+                         "name":"Object1LocalY",
+                         "type":"float",
+                         "value":0
+                        }],
+                 "rotation":0,
+                 "type":"Glue",
+                 "visible":true,
+                 "width":0,
+                 "x":544,
+                 "y":64
+                }, 
+                {
+                 "id":83,
+                 "name":"Dangler",
+                 "properties":[
+                        {
+                         "name":"DanglerDirection",
+                         "type":"string",
+                         "value":"Right"
+                        }, 
+                        {
+                         "name":"DanglerMaxMountIndex",
+                         "type":"int",
+                         "value":5
+                        }],
+                 "rotation":90,
+                 "template":"templates\/EnemySpawn.tx",
+                 "x":680,
+                 "y":136
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -1162,10 +1751,10 @@
          "y":0
         }],
  "nextlayerid":5,
- "nextobjectid":64,
+ "nextobjectid":84,
  "orientation":"orthogonal",
  "renderorder":"right-down",
- "tiledversion":"1.12.1",
+ "tiledversion":"1.12.2",
  "tileheight":8,
  "tilesets":[
         {
