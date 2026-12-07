@@ -1,4 +1,4 @@
-//0d494c8aace180c25c49cccc823513639155ce392c703c5e295a99a1d41691a5  -
+//3d5621456a5702867ca7bc9387f890867f77791ba03531d4aa1a478d0e9ec806  -
 use crate::{EXE_PATH, load_sprites_utils::load_texture_with_filter};
 use macroquad::prelude::Texture2D;
 pub struct SpriteTextures {
@@ -47,6 +47,8 @@ pub struct EnemyTextures {
   pub sniper_texture: Texture2D,
 }
 pub struct PickupTextures {
+  pub boost_ability_pickup_texture: Texture2D,
+  pub chain_ability_pickup_texture: Texture2D,
   pub health_pickup_texture: Texture2D,
   pub health_tank_texture: Texture2D,
   pub mana_pickup_texture: Texture2D,
@@ -99,9 +101,11 @@ pub async fn load_game_textures() -> SpriteTextures {
   let gravity_particle_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/effect/gravity_particle.png")).await;
   let noise_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/effect/noise.png")).await;
   let mana_pickup_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/pickup/mana_pickup.png")).await;
+  let chain_ability_pickup_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/pickup/chain_ability_pickup.png")).await;
   let mana_tank_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/pickup/mana_tank.png")).await;
   let health_tank_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/pickup/health_tank.png")).await;
   let health_pickup_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/pickup/health_pickup.png")).await;
+  let boost_ability_pickup_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/pickup/boost_ability_pickup.png")).await;
   let weapon_module_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/pickup/weapon_module.png")).await;
   let text_font_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/ui/text_font.png")).await;
   let enemy_offscreen_texture = load_texture_with_filter(EXE_PATH.join("assets/sprite/ui/enemy_offscreen.png")).await;
@@ -178,6 +182,8 @@ pub async fn load_game_textures() -> SpriteTextures {
       sniper_texture,
     },
     pickup_textures: PickupTextures {
+      boost_ability_pickup_texture,
+      chain_ability_pickup_texture,
       health_pickup_texture,
       health_tank_texture,
       mana_pickup_texture,

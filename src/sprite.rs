@@ -11,6 +11,7 @@ use crate::{
   SpriteTextures,
   combat::WeaponModuleKind,
   easing::Easing,
+  load_map::MapAbilityType,
   physics::PhysicsSystem,
   units::{PhysicsVector, UnitConvert2},
 };
@@ -64,6 +65,7 @@ pub enum SimpleSpriteTextureKind {
   HealthTankPickup,
   ManaTankPickup,
   WeaponModulePickup,
+  AbilityPickup(MapAbilityType),
   BreakableTile,
   Block(PhysicsVector),
   AngelicBlock(PhysicsVector),
@@ -98,6 +100,10 @@ pub fn get_sprites_to_draw(
     HealthTankPickup => health_tank_pickup(game_textures),
     ManaTankPickup => mana_tank_pickup(frame_count, game_textures),
     WeaponModulePickup => weapon_module_pickup(game_textures),
+    AbilityPickup(kind) => match kind {
+      MapAbilityType::Boost => boost_ability_pickup(game_textures),
+      MapAbilityType::Chain => chain_ability_pickup(game_textures),
+    },
     BreakableTile => breakable_tile(game_textures),
     Block(dimensions) => block(dimensions, game_textures),
     AngelicBlock(dimensions) => angelic_block(dimensions, game_textures),
@@ -325,6 +331,30 @@ pub fn mana_pickup(game_textures: &SpriteTextures) -> Vec<SpriteToDraw> {
       y: 0.0,
       w: 8.0,
       h: 8.0,
+    },
+  )]
+}
+
+pub fn boost_ability_pickup(game_textures: &SpriteTextures) -> Vec<SpriteToDraw> {
+  vec![SpriteToDraw::default(
+    &game_textures.pickup_textures.boost_ability_pickup_texture,
+    Rect {
+      x: 0.0,
+      y: 0.0,
+      w: 16.0,
+      h: 16.0,
+    },
+  )]
+}
+
+pub fn chain_ability_pickup(game_textures: &SpriteTextures) -> Vec<SpriteToDraw> {
+  vec![SpriteToDraw::default(
+    &game_textures.pickup_textures.chain_ability_pickup_texture,
+    Rect {
+      x: 0.0,
+      y: 0.0,
+      w: 16.0,
+      h: 16.0,
     },
   )]
 }

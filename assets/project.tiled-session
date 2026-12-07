@@ -322,8 +322,8 @@
             "scale": 4,
             "selectedLayer": 3,
             "viewCenter": {
-                "x": 126.875,
-                "y": 176.125
+                "x": 984.875,
+                "y": -1285.625
             }
         },
         "maps/generated/start.json#colliders": {

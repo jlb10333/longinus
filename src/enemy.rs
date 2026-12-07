@@ -2222,7 +2222,7 @@ impl EnemySniper {
       BALANCING.enemies.sniper.shooting_force / BALANCING.enemies.sniper.collider_mass,
     )
     .unwrap_or(vector![1.0, 0.0]);
-    let target_angle = PI - absolute_angle(lead_direction);
+    let target_angle = PI + absolute_angle(lead_direction);
     let angvel = rotate_angvel_to_target(
       BALANCING.enemies.sniper.rotation_force,
       self_rigid_body,

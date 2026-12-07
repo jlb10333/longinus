@@ -10,7 +10,7 @@ use std::{cell::RefCell, collections::HashMap, f32::consts::PI, rc::Rc};
 
 use crate::{
   GameInput, SystemDeps, ability::AbilitySystem, balance::BALANCING, camera::CameraSystem, combat::{CombatSystem, WeaponModuleKind, WeaponOutputKind, distance_projection_physics}, controls::{ControlsSystem, angle_from_vec}, easing, ecs::{
-    Activator, AddManaTankOnCollision, And, ChainMountArea, ChainDirection, ChainSegment, ComponentSet, Damageable, Damager, DanglerIndexedChainMount, DestroyAfterFrames, DestroyOnCollision, Destroyed, DropOnDestroy, Enemy, EnemyGate, Engine, Entity, EntityHandle, ExplodeOnCollision, Gate, GiveAbilityOnCollision, GiveManaOnCollision, GivesItemOnCollision, GravitySource, HealOnCollision, Id, IncreaseMaxHealthOnCollision, Locomotor, MapTransitionOnCollision, Not, OnDestroyEffect, Or, PersistDestruction, SaveMenuOnCollision, SimpleActivatable, SimpleSprite, StatusEffect, Switch, Terminal, TouchSensor,
+    Activator, AddManaTankOnCollision, And, ChainDirection, ChainMountArea, ChainSegment, ComponentSet, Damageable, Damager, DanglerIndexedChainMount, DestroyAfterFrames, DestroyOnCollision, Destroyed, DropOnDestroy, Enemy, EnemyGate, Engine, Entity, EntityHandle, ExplodeOnCollision, Gate, GiveAbilityOnCollision, GiveManaOnCollision, GivesItemOnCollision, GravitySource, HealOnCollision, Id, IncreaseMaxHealthOnCollision, Locomotor, MapTransitionOnCollision, Not, OnDestroyEffect, Or, PersistDestruction, SaveMenuOnCollision, SimpleActivatable, SimpleSprite, StatusEffect, Switch, Terminal, TouchSensor,
   }, effects, enemy::{
     EnemyAranea, EnemyAraneaQueen, EnemyDefender, EnemyDefenderPrime, EnemyGoblin,
     EnemyGoblinState, EnemyImp, EnemyImpState, EnemyLaserGate, EnemySeeker, EnemySeekerGenerator,
@@ -20,7 +20,7 @@ use crate::{
     COLLISION_GROUP_PLAYER_INTERACTIBLE, COLLISION_GROUP_WALL, ENEMY_PROJECTILE_INTERACTION_GROUPS,
     EnemySpawnColliderHandles, EnemySpawnEnemy, Map, MapAbilityType, MapSystem, MapTile,
     PLAYER_INTERACTION_GROUPS,
-  }, sprite, system::{GetDeps, System}, system_deps, units::{PhysicsVector, ScreenVector, UnitConvert2, vec_zero},
+  }, sprite::{self, SimpleSpriteTextureKind}, system::{GetDeps, System}, system_deps, units::{PhysicsVector, ScreenVector, UnitConvert2, vec_zero},
 };
 
 const PLAYER_SPEED_LIMIT: f32 = 5.5;
@@ -469,7 +469,8 @@ fn load_new_map(
             .insert(GiveAbilityOnCollision {
               ability_type: ability_pickup.ability_type,
             })
-            .insert(DestroyOnCollision),
+            .insert(DestroyOnCollision)
+            .insert(SimpleSprite {kind: SimpleSpriteTextureKind::AbilityPickup(ability_pickup.ability_type)}),
           label: "ability".to_string(),
         })
       } else {
