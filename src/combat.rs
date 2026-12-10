@@ -1,6 +1,7 @@
 use std::{
   collections::{HashMap, HashSet},
   f32::consts::PI,
+  hash::Hash,
   rc::Rc,
 };
 
@@ -18,6 +19,7 @@ use crate::{
   system_deps,
   units::{PhysicsVector, ScreenVector, UnitConvert, UnitConvert2},
 };
+use itertools::Itertools;
 use rapier2d::{
   na::{ArrayStorage, Const, Matrix, Vector2},
   prelude::*,
@@ -552,10 +554,18 @@ pub fn weapon_module_from_kind(kind: WeaponModuleKind) -> WeaponModule {
   }
 }
 
+fn append_to_all<K: Eq + Hash, V: Clone>(map: HashMap<K, Vec<V>>, new_v: V) -> HashMap<K, Vec<V>> {
+  map
+    .into_iter()
+    .map(|(key, value)| (key, value.into_iter().chain([new_v.clone()]).collect_vec()))
+    .collect::<HashMap<_, _>>()
+}
+
 fn build_adjacent_modules(
   equipped_modules: EquippedModules,
   current_module_position: Vector2<usize>,
-) -> RcModulator {
+  current_map: HashMap<SlotPosition, Vec<RcModulator>>,
+) -> HashMap<SlotPosition, Vec<RcModulator>> {
   let module_left = if current_module_position.x == 0 {
     None
   } else {
@@ -565,12 +575,11 @@ fn build_adjacent_modules(
         WeaponModule::Generator(_) => None,
         WeaponModule::Modulator(modulator, attachment_points) => {
           if attachment_points.contains(&Right) {
-            Some(Rc::new(move |weapon: &Weapon| {
-              build_adjacent_modules(
-                equipped_modules,
-                vector![current_module_position.x - 1, current_module_position.y],
-              )(&modulator(weapon))
-            }) as RcModulator)
+            Some(build_adjacent_modules(
+              equipped_modules,
+              vector![current_module_position.x - 1, current_module_position.y],
+              append_to_all(current_map, modulator),
+            ))
           } else {
             None
           }
@@ -587,12 +596,11 @@ fn build_adjacent_modules(
         WeaponModule::Generator(_) => None,
         WeaponModule::Modulator(modulator, attachment_points) => {
           if attachment_points.contains(&Left) {
-            Some(Rc::new(move |weapon: &Weapon| {
-              build_adjacent_modules(
-                equipped_modules,
-                vector![current_module_position.x + 1, current_module_position.y],
-              )(&modulator(weapon))
-            }) as RcModulator)
+            Some(build_adjacent_modules(
+              equipped_modules,
+              vector![current_module_position.x + 1, current_module_position.y],
+              append_to_all(current_map, modulator),
+            ))
           } else {
             None
           }
@@ -609,12 +617,11 @@ fn build_adjacent_modules(
         WeaponModule::Generator(_) => None,
         WeaponModule::Modulator(modulator, attachment_points) => {
           if attachment_points.contains(&Down) {
-            Some(Rc::new(move |weapon: &Weapon| {
-              build_adjacent_modules(
-                equipped_modules,
-                vector![current_module_position.x, current_module_position.y - 1],
-              )(&modulator(weapon))
-            }) as RcModulator)
+            Some(build_adjacent_modules(
+              equipped_modules,
+              vector![current_module_position.x, current_module_position.y - 1],
+              append_to_all(current_map, modulator),
+            ))
           } else {
             None
           }
@@ -631,12 +638,11 @@ fn build_adjacent_modules(
         WeaponModule::Generator(_) => None,
         WeaponModule::Modulator(modulator, attachment_points) => {
           if attachment_points.contains(&Up) {
-            Some(Rc::new(move |weapon: &Weapon| {
-              build_adjacent_modules(
-                equipped_modules,
-                vector![current_module_position.x, current_module_position.y + 1],
-              )(&modulator(&weapon.clone()))
-            }) as RcModulator)
+            Some(build_adjacent_modules(
+              equipped_modules,
+              vector![current_module_position.x, current_module_position.y + 1],
+              append_to_all(current_map, modulator),
+            ))
           } else {
             None
           }
